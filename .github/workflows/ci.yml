@@ -19,8 +19,12 @@ jobs:
       - name: Import project
         run: '"$GODOT" --headless --path . --import || true'
       - name: Headless tests (replay hash, timestep, coyote and buffer windows)
-        run: '"$GODOT" --headless --path . -s res://tests/run_tests.gd'
-      - name: Quick benchmark smoke
+        shell: bash
         run: |
-          "$GODOT" --headless --path . -s res://bench/bench.gd -- --out build/quick-raw --seeds 1 --quick
+          timeout 300 "$GODOT" --headless --path . -s res://tests/run_tests.gd 2>&1 | tee test-output.txt
+          grep -q " 0 failed" test-output.txt
+      - name: Quick benchmark smoke
+        shell: bash
+        run: |
+          timeout 300 "$GODOT" --headless --path . -s res://bench/bench.gd -- --out build/quick-raw --seeds 1 --quick
           node tools/summarize.mjs --raw build/quick-raw --out build/quick-results
