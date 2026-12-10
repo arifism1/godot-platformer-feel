@@ -10,6 +10,7 @@ test('web build boots: canvas, frames advance, no page errors', async ({ page })
   await page.waitForTimeout(500);
   const later = await page.evaluate(() => (window as any).__game.tick);
   expect(later).toBeGreaterThan(first);
+  await page.waitForTimeout(1500);
   await page.screenshot({ path: 'docs/screenshot.png' });
   expect(errors).toEqual([]);
 });

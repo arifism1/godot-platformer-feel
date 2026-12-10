@@ -50,7 +50,8 @@ func plan(map, trial: Dictionary) -> Array:
 
 
 ## Runs one attempt. kinds/errors come from plan()/sample_errors(); planning=true discovers kinds.
-func run_trial(map, trial: Dictionary, kinds: Array, errors: PackedInt32Array, coyote: int, buffer: int, planning := false) -> Dictionary:
+## record=true also returns the per-tick input tape (the demo replays it in the game).
+func run_trial(map, trial: Dictionary, kinds: Array, errors: PackedInt32Array, coyote: int, buffer: int, planning := false, record := false) -> Dictionary:
 	var s = PlayerSim.new(map)
 	s.coyote_ticks = coyote
 	s.buffer_ticks = buffer
@@ -83,8 +84,12 @@ func run_trial(map, trial: Dictionary, kinds: Array, errors: PackedInt32Array, c
 	var more: bool = schedule.call(next)
 	next += 1
 	var ok := false
+	var tape := PackedInt32Array()
 	while s.tick < MAX_TRIAL_TICKS:
-		s.step(_input(presses, s.tick), PlayerSim.TICK)
+		var inp := _input(presses, s.tick)
+		if record:
+			tape.append(inp)
+		s.step(inp, PlayerSim.TICK)
 		sim_ticks += 1
 		if s.on_floor and s.center_x() >= goal_x:
 			ok = true
@@ -96,7 +101,7 @@ func run_trial(map, trial: Dictionary, kinds: Array, errors: PackedInt32Array, c
 			if more and next < MAX_JUMPS:
 				more = schedule.call(next)
 				next += 1
-	return {"success": ok, "ticks": s.tick, "jumps": s.jump_count, "kinds": found_kinds}
+	return {"success": ok, "ticks": s.tick, "jumps": s.jump_count, "kinds": found_kinds, "inputs": tape}
 
 
 static func _input(presses: Array, tick: int) -> int:

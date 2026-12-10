@@ -23,7 +23,7 @@ func _draw() -> void:
 	_font = font
 	var x0 := 12.0
 	_y = 12.0
-	draw_rect(Rect2(x0 - 6, 6, 300, 196), C_PANEL)
+	draw_rect(Rect2(x0 - 6, 6, 420, 196), C_PANEL)
 	_line("%s  ·  level %d/3  ·  attempt %d" % [game.map.name, game.level_index + 1, game.attempt], C_TEXT)
 	_line("tick %d   fps %d   sim 60 Hz fixed + interp" % [s.tick, Engine.get_frames_per_second()], C_MUTED)
 	_line("state: %s" % ("GROUND" if s.on_floor else "AIR"), C_GROUND if s.on_floor else C_AIR)
@@ -33,13 +33,15 @@ func _draw() -> void:
 	_bar(font, x0, _y + 4.0, "buffer %dt" % s.buffer_ticks, s.buffer_remaining(), C_BUFFER)
 	_y += 22.0
 	_line("ghost: %s (G)" % ("last attempt" if game.ghost != null and game.show_ghost else "off"), C_MUTED)
-	if game.cleared_tick >= 0:
+	if game.bot_mode:
+		_line("BOT DEMO (B): " + game.bot_info, C_COYOTE)
+	elif game.cleared_tick >= 0:
 		_line("CLEARED in %d ticks (%.2f s)" % [game.cleared_tick, game.cleared_tick / 60.0], C_GROUND)
 	else:
 		_line("reach the pink flag", C_MUTED)
 	_sparkline(font, x0, _y + 14.0, 280.0, 30.0)
 	var vp := get_viewport_rect().size
-	draw_string(font, Vector2(x0, vp.y - 14), "Arrows or A/D move · Space/Z/W jump · R restart · G ghost · 1-3 level",
+	draw_string(font, Vector2(x0, vp.y - 14), "Arrows or A/D move · Space/Z/W jump · R restart · G ghost · B bot demo · 1-3 level",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C_MUTED)
 
 
