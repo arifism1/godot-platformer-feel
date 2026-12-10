@@ -1,0 +1,611 @@
+{
+  "experiment": "levels",
+  "seed": 1,
+  "quick": false,
+  "godot": "4.7.2-stable (official)",
+  "os": "macOS",
+  "cpu": "Apple M2",
+  "cpu_count": 8,
+  "git_sha": "a345569",
+  "generated_at": "2026-12-10T08:41:21",
+  "elapsed_ms": 11820,
+  "bot": {
+    "sigma_ms": 50.0,
+    "edge_bias_ms": 0.0,
+    "land_bias_ms": -33.0,
+    "hold_ticks": 18,
+    "max_err_ticks": 15,
+    "tick_hz": 60
+  },
+  "physics": {
+    "tick_hz": 60,
+    "run_speed": 160.0,
+    "gravity": 2000.0,
+    "jump_speed": 520.0,
+    "release_gravity_mult": 3.0,
+    "width": 12.0,
+    "height": 16.0,
+    "tile": 18.0
+  },
+  "levels": [
+    {
+      "file": "w1-1.txt",
+      "name": "First Steps",
+      "theme": "meadow",
+      "order": 0,
+      "attempts": 200,
+      "clear_rate": 0.675,
+      "jumps": [
+        {
+          "tick": 102,
+          "reached": 200,
+          "cleared": 193,
+          "clear_rate": 0.965
+        },
+        {
+          "tick": 158,
+          "reached": 193,
+          "cleared": 193,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 204,
+          "reached": 193,
+          "cleared": 186,
+          "clear_rate": 0.963730569948187
+        },
+        {
+          "tick": 240,
+          "reached": 186,
+          "cleared": 181,
+          "clear_rate": 0.973118279569892
+        },
+        {
+          "tick": 313,
+          "reached": 181,
+          "cleared": 164,
+          "clear_rate": 0.906077348066298
+        },
+        {
+          "tick": 361,
+          "reached": 164,
+          "cleared": 162,
+          "clear_rate": 0.98780487804878
+        },
+        {
+          "tick": 408,
+          "reached": 162,
+          "cleared": 162,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 441,
+          "reached": 162,
+          "cleared": 151,
+          "clear_rate": 0.932098765432099
+        },
+        {
+          "tick": 493,
+          "reached": 151,
+          "cleared": 135,
+          "clear_rate": 0.894039735099338
+        }
+      ],
+      "par_ticks": 645,
+      "medal_seconds": [
+        13.5,
+        17.5,
+        24.0
+      ],
+      "medal_factors": [
+        1.25,
+        1.6,
+        2.2
+      ]
+    },
+    {
+      "file": "w1-2.txt",
+      "name": "Spring Loaded",
+      "theme": "meadow",
+      "order": 1,
+      "attempts": 200,
+      "clear_rate": 0.47,
+      "jumps": [
+        {
+          "tick": 160,
+          "reached": 200,
+          "cleared": 116,
+          "clear_rate": 0.58
+        },
+        {
+          "tick": 266,
+          "reached": 116,
+          "cleared": 98,
+          "clear_rate": 0.844827586206897
+        },
+        {
+          "tick": 383,
+          "reached": 98,
+          "cleared": 98,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 437,
+          "reached": 98,
+          "cleared": 96,
+          "clear_rate": 0.979591836734694
+        },
+        {
+          "tick": 519,
+          "reached": 96,
+          "cleared": 95,
+          "clear_rate": 0.989583333333333
+        },
+        {
+          "tick": 584,
+          "reached": 95,
+          "cleared": 94,
+          "clear_rate": 0.989473684210526
+        }
+      ],
+      "par_ticks": 679,
+      "medal_seconds": [
+        14.5,
+        18.5,
+        25.0
+      ],
+      "medal_factors": [
+        1.25,
+        1.6,
+        2.2
+      ]
+    },
+    {
+      "file": "w1-3.txt",
+      "name": "Crumble Path",
+      "theme": "meadow",
+      "order": 2,
+      "attempts": 200,
+      "clear_rate": 0.53,
+      "jumps": [
+        {
+          "tick": 188,
+          "reached": 200,
+          "cleared": 181,
+          "clear_rate": 0.905
+        },
+        {
+          "tick": 220,
+          "reached": 181,
+          "cleared": 164,
+          "clear_rate": 0.906077348066298
+        },
+        {
+          "tick": 260,
+          "reached": 164,
+          "cleared": 159,
+          "clear_rate": 0.969512195121951
+        },
+        {
+          "tick": 300,
+          "reached": 159,
+          "cleared": 143,
+          "clear_rate": 0.89937106918239
+        },
+        {
+          "tick": 339,
+          "reached": 143,
+          "cleared": 138,
+          "clear_rate": 0.965034965034965
+        },
+        {
+          "tick": 406,
+          "reached": 138,
+          "cleared": 113,
+          "clear_rate": 0.818840579710145
+        },
+        {
+          "tick": 442,
+          "reached": 113,
+          "cleared": 106,
+          "clear_rate": 0.938053097345133
+        }
+      ],
+      "par_ticks": 706,
+      "medal_seconds": [
+        15.0,
+        19.0,
+        26.0
+      ],
+      "medal_factors": [
+        1.25,
+        1.6,
+        2.2
+      ]
+    },
+    {
+      "file": "w1-4.txt",
+      "name": "Mind the Gap",
+      "theme": "meadow",
+      "order": 3,
+      "attempts": 200,
+      "clear_rate": 0.29,
+      "jumps": [
+        {
+          "tick": 74,
+          "reached": 200,
+          "cleared": 200,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 111,
+          "reached": 200,
+          "cleared": 199,
+          "clear_rate": 0.995
+        },
+        {
+          "tick": 141,
+          "reached": 199,
+          "cleared": 199,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 170,
+          "reached": 199,
+          "cleared": 177,
+          "clear_rate": 0.889447236180904
+        },
+        {
+          "tick": 219,
+          "reached": 177,
+          "cleared": 171,
+          "clear_rate": 0.966101694915254
+        },
+        {
+          "tick": 253,
+          "reached": 171,
+          "cleared": 169,
+          "clear_rate": 0.988304093567251
+        },
+        {
+          "tick": 294,
+          "reached": 169,
+          "cleared": 127,
+          "clear_rate": 0.751479289940828
+        },
+        {
+          "tick": 335,
+          "reached": 127,
+          "cleared": 81,
+          "clear_rate": 0.637795275590551
+        },
+        {
+          "tick": 369,
+          "reached": 81,
+          "cleared": 74,
+          "clear_rate": 0.91358024691358
+        },
+        {
+          "tick": 403,
+          "reached": 74,
+          "cleared": 73,
+          "clear_rate": 0.986486486486487
+        },
+        {
+          "tick": 438,
+          "reached": 73,
+          "cleared": 58,
+          "clear_rate": 0.794520547945205
+        },
+        {
+          "tick": 531,
+          "reached": 58,
+          "cleared": 58,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 563,
+          "reached": 58,
+          "cleared": 58,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 599,
+          "reached": 58,
+          "cleared": 58,
+          "clear_rate": 1.0
+        }
+      ],
+      "par_ticks": 699,
+      "medal_seconds": [
+        15.0,
+        19.0,
+        26.0
+      ],
+      "medal_factors": [
+        1.25,
+        1.6,
+        2.2
+      ]
+    },
+    {
+      "file": "w2-1.txt",
+      "name": "Sky Climb",
+      "theme": "desert",
+      "order": 4,
+      "attempts": 200,
+      "clear_rate": 0.74,
+      "jumps": [
+        {
+          "tick": 170,
+          "reached": 200,
+          "cleared": 200,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 215,
+          "reached": 200,
+          "cleared": 148,
+          "clear_rate": 0.74
+        },
+        {
+          "tick": 428,
+          "reached": 148,
+          "cleared": 148,
+          "clear_rate": 1.0
+        }
+      ],
+      "par_ticks": 611,
+      "medal_seconds": [
+        13.0,
+        16.5,
+        22.5
+      ],
+      "medal_factors": [
+        1.25,
+        1.6,
+        2.2
+      ]
+    },
+    {
+      "file": "w2-2.txt",
+      "name": "Moving Day",
+      "theme": "desert",
+      "order": 5,
+      "attempts": 200,
+      "clear_rate": 0.38,
+      "jumps": [
+        {
+          "tick": 77,
+          "reached": 200,
+          "cleared": 186,
+          "clear_rate": 0.93
+        },
+        {
+          "tick": 121,
+          "reached": 186,
+          "cleared": 144,
+          "clear_rate": 0.774193548387097
+        },
+        {
+          "tick": 227,
+          "reached": 144,
+          "cleared": 135,
+          "clear_rate": 0.9375
+        },
+        {
+          "tick": 323,
+          "reached": 135,
+          "cleared": 127,
+          "clear_rate": 0.940740740740741
+        },
+        {
+          "tick": 360,
+          "reached": 127,
+          "cleared": 88,
+          "clear_rate": 0.692913385826772
+        },
+        {
+          "tick": 461,
+          "reached": 88,
+          "cleared": 88,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 498,
+          "reached": 88,
+          "cleared": 80,
+          "clear_rate": 0.909090909090909
+        },
+        {
+          "tick": 582,
+          "reached": 80,
+          "cleared": 76,
+          "clear_rate": 0.95
+        }
+      ],
+      "par_ticks": 697,
+      "medal_seconds": [
+        15.0,
+        19.0,
+        26.0
+      ],
+      "medal_factors": [
+        1.25,
+        1.6,
+        2.2
+      ]
+    },
+    {
+      "file": "w2-3.txt",
+      "name": "Saw Mill",
+      "theme": "desert",
+      "order": 6,
+      "attempts": 200,
+      "clear_rate": 0.195,
+      "jumps": [
+        {
+          "tick": 51,
+          "reached": 196,
+          "cleared": 172,
+          "clear_rate": 0.877551020408163
+        },
+        {
+          "tick": 87,
+          "reached": 172,
+          "cleared": 167,
+          "clear_rate": 0.970930232558139
+        },
+        {
+          "tick": 125,
+          "reached": 167,
+          "cleared": 157,
+          "clear_rate": 0.940119760479042
+        },
+        {
+          "tick": 160,
+          "reached": 157,
+          "cleared": 155,
+          "clear_rate": 0.987261146496815
+        },
+        {
+          "tick": 222,
+          "reached": 155,
+          "cleared": 154,
+          "clear_rate": 0.993548387096774
+        },
+        {
+          "tick": 276,
+          "reached": 154,
+          "cleared": 43,
+          "clear_rate": 0.279220779220779
+        },
+        {
+          "tick": 316,
+          "reached": 43,
+          "cleared": 43,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 364,
+          "reached": 43,
+          "cleared": 43,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 402,
+          "reached": 43,
+          "cleared": 42,
+          "clear_rate": 0.976744186046512
+        },
+        {
+          "tick": 555,
+          "reached": 42,
+          "cleared": 41,
+          "clear_rate": 0.976190476190476
+        },
+        {
+          "tick": 598,
+          "reached": 41,
+          "cleared": 39,
+          "clear_rate": 0.951219512195122
+        }
+      ],
+      "par_ticks": 699,
+      "medal_seconds": [
+        15.0,
+        19.0,
+        26.0
+      ],
+      "medal_factors": [
+        1.25,
+        1.6,
+        2.2
+      ]
+    },
+    {
+      "file": "w2-4.txt",
+      "name": "The Gauntlet",
+      "theme": "desert",
+      "order": 7,
+      "attempts": 200,
+      "clear_rate": 0.075,
+      "jumps": [
+        {
+          "tick": 60,
+          "reached": 200,
+          "cleared": 200,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 92,
+          "reached": 200,
+          "cleared": 200,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 125,
+          "reached": 200,
+          "cleared": 200,
+          "clear_rate": 1.0
+        },
+        {
+          "tick": 158,
+          "reached": 200,
+          "cleared": 192,
+          "clear_rate": 0.96
+        },
+        {
+          "tick": 200,
+          "reached": 192,
+          "cleared": 185,
+          "clear_rate": 0.963541666666667
+        },
+        {
+          "tick": 418,
+          "reached": 185,
+          "cleared": 100,
+          "clear_rate": 0.540540540540541
+        },
+        {
+          "tick": 456,
+          "reached": 100,
+          "cleared": 36,
+          "clear_rate": 0.36
+        },
+        {
+          "tick": 511,
+          "reached": 36,
+          "cleared": 18,
+          "clear_rate": 0.5
+        },
+        {
+          "tick": 695,
+          "reached": 18,
+          "cleared": 15,
+          "clear_rate": 0.833333333333333
+        },
+        {
+          "tick": 746,
+          "reached": 15,
+          "cleared": 15,
+          "clear_rate": 1.0
+        }
+      ],
+      "par_ticks": 835,
+      "medal_seconds": [
+        17.5,
+        22.5,
+        31.0
+      ],
+      "medal_factors": [
+        1.25,
+        1.6,
+        2.2
+      ]
+    }
+  ],
+  "counters": {
+    "sim_ticks": 738852
+  }
+}

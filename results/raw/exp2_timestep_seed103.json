@@ -6,9 +6,9 @@
   "os": "macOS",
   "cpu": "Apple M2",
   "cpu_count": 8,
-  "git_sha": "3a96a8e",
-  "generated_at": "2026-12-10T06:48:22",
-  "elapsed_ms": 333,
+  "git_sha": "a345569",
+  "generated_at": "2026-12-10T08:41:09",
+  "elapsed_ms": 650,
   "fps": [
     30.0,
     60.0,
@@ -27,119 +27,119 @@
   ],
   "physics": {
     "tick_hz": 60,
-    "run_speed": 150.0,
+    "run_speed": 160.0,
     "gravity": 2000.0,
-    "jump_speed": 480.0,
+    "jump_speed": 520.0,
     "release_gravity_mult": 3.0,
     "width": 12.0,
-    "height": 14.0,
-    "tile": 16.0
+    "height": 16.0,
+    "tile": 18.0
   },
   "runs": [
     {
       "mode": "fixed_interp",
       "fps": 30.0,
       "reps": 20,
-      "vel_sd": 0.0000000000000208074891806557,
-      "vel_mean": 150.0,
-      "apex_mean": 53.6666666666667,
+      "vel_sd": 0.000000000000194447221395698,
+      "vel_mean": 160.0,
+      "apex_mean": 63.7777777777778,
       "apex_sd": 0.0000000000000218700439536367,
-      "apex_min": 53.6666666666667,
-      "apex_max": 53.6666666666667
+      "apex_min": 63.7777777777778,
+      "apex_max": 63.7777777777778
     },
     {
       "mode": "fixed_interp",
       "fps": 60.0,
       "reps": 20,
-      "vel_sd": 0.0000000000000482208887454187,
-      "vel_mean": 150.0,
-      "apex_mean": 53.6666666666667,
+      "vel_sd": 0.000000000000371594960800298,
+      "vel_mean": 160.0,
+      "apex_mean": 63.7777777777778,
       "apex_sd": 0.0000000000000218700439536367,
-      "apex_min": 53.6666666666667,
-      "apex_max": 53.6666666666667
+      "apex_min": 63.7777777777778,
+      "apex_max": 63.7777777777778
     },
     {
       "mode": "fixed_interp",
       "fps": 144.0,
       "reps": 20,
-      "vel_sd": 0.000000000000870572915953359,
-      "vel_mean": 150.0,
-      "apex_mean": 53.6666666666667,
+      "vel_sd": 0.000000000000875230421894239,
+      "vel_mean": 160.0,
+      "apex_mean": 63.7777777777778,
       "apex_sd": 0.0000000000000218700439536367,
-      "apex_min": 53.6666666666667,
-      "apex_max": 53.6666666666667
+      "apex_min": 63.7777777777778,
+      "apex_max": 63.7777777777778
     },
     {
       "mode": "fixed",
       "fps": 30.0,
       "reps": 20,
-      "vel_sd": 30.9871944698385,
-      "vel_mean": 149.594452863747,
-      "apex_mean": 53.6666666666667,
+      "vel_sd": 33.0530074344945,
+      "vel_mean": 159.567416387997,
+      "apex_mean": 63.7777777777778,
       "apex_sd": 0.0000000000000218700439536367,
-      "apex_min": 53.6666666666667,
-      "apex_max": 53.6666666666667
+      "apex_min": 63.7777777777778,
+      "apex_max": 63.7777777777778
     },
     {
       "mode": "fixed",
       "fps": 60.0,
       "reps": 20,
-      "vel_sd": 57.1719269434451,
-      "vel_mean": 148.039866602263,
-      "apex_mean": 53.6666666666667,
+      "vel_sd": 60.9833887396749,
+      "vel_mean": 157.909191042414,
+      "apex_mean": 63.7777777777778,
       "apex_sd": 0.0000000000000218700439536367,
-      "apex_min": 53.6666666666667,
-      "apex_max": 53.6666666666667
+      "apex_min": 63.7777777777778,
+      "apex_max": 63.7777777777778
     },
     {
       "mode": "fixed",
       "fps": 144.0,
       "reps": 20,
-      "vel_sd": 182.580493138631,
-      "vel_mean": 145.979548584107,
-      "apex_mean": 53.6666666666667,
+      "vel_sd": 194.75252601454,
+      "vel_mean": 155.711518489714,
+      "apex_mean": 63.7777777777778,
       "apex_sd": 0.0000000000000218700439536367,
-      "apex_min": 53.6666666666667,
-      "apex_max": 53.6666666666667
+      "apex_min": 63.7777777777778,
+      "apex_max": 63.7777777777778
     },
     {
       "mode": "variable",
       "fps": 30.0,
       "reps": 20,
-      "vel_sd": 0.116205321588813,
-      "vel_mean": 149.958915214547,
-      "apex_mean": 49.3794558472351,
-      "apex_sd": 0.735484710752872,
-      "apex_min": 48.0612588145918,
-      "apex_max": 50.3238647604012
+      "vel_sd": 0.123952343028182,
+      "vel_mean": 159.95617622885,
+      "apex_mean": 58.7944934063225,
+      "apex_sd": 0.754583828112519,
+      "apex_min": 57.7209059159741,
+      "apex_max": 60.0946583386103
     },
     {
       "mode": "variable",
       "fps": 60.0,
       "reps": 20,
-      "vel_sd": 0.00000000000000485850212712589,
-      "vel_mean": 150.0,
-      "apex_mean": 53.4832552222726,
-      "apex_sd": 0.232006480073251,
-      "apex_min": 52.9911340493697,
-      "apex_max": 53.8877138389144
+      "vel_sd": 0.00000000000026122151627395,
+      "vel_mean": 160.0,
+      "apex_mean": 63.3897972296586,
+      "apex_sd": 0.283602131489308,
+      "apex_min": 62.865695269481,
+      "apex_max": 64.1417939793053
     },
     {
       "mode": "variable",
       "fps": 144.0,
       "reps": 20,
-      "vel_sd": 0.00000000000059874305795032,
-      "vel_mean": 150.0,
-      "apex_mean": 55.8821470643412,
-      "apex_sd": 0.0488349509831249,
-      "apex_min": 55.7730643839729,
-      "apex_max": 55.9415639189193
+      "vel_sd": 0.000000000000628278481937035,
+      "vel_mean": 160.0,
+      "apex_mean": 66.1944311038672,
+      "apex_sd": 0.0916663501359506,
+      "apex_min": 65.9985804798461,
+      "apex_max": 66.3508328461219
     }
   ],
   "replay": {
     "reference": "fixed_interp at 60 fps",
     "ticks": 156,
-    "reference_hash": "1548421593335667",
+    "reference_hash": "7031bc864fa2f750",
     "runs": [
       {
         "mode": "fixed_interp",
@@ -148,7 +148,7 @@
         "hash_match_rate": 1.0,
         "divergence_px_mean": 0.0,
         "divergence_px_max": 0.0,
-        "first_hash": "1548421593335667"
+        "first_hash": "7031bc864fa2f750"
       },
       {
         "mode": "fixed_interp",
@@ -157,7 +157,7 @@
         "hash_match_rate": 1.0,
         "divergence_px_mean": 0.0,
         "divergence_px_max": 0.0,
-        "first_hash": "1548421593335667"
+        "first_hash": "7031bc864fa2f750"
       },
       {
         "mode": "fixed_interp",
@@ -166,7 +166,7 @@
         "hash_match_rate": 1.0,
         "divergence_px_mean": 0.0,
         "divergence_px_max": 0.0,
-        "first_hash": "1548421593335667"
+        "first_hash": "7031bc864fa2f750"
       },
       {
         "mode": "fixed",
@@ -175,7 +175,7 @@
         "hash_match_rate": 1.0,
         "divergence_px_mean": 0.0,
         "divergence_px_max": 0.0,
-        "first_hash": "1548421593335667"
+        "first_hash": "7031bc864fa2f750"
       },
       {
         "mode": "fixed",
@@ -184,7 +184,7 @@
         "hash_match_rate": 1.0,
         "divergence_px_mean": 0.0,
         "divergence_px_max": 0.0,
-        "first_hash": "1548421593335667"
+        "first_hash": "7031bc864fa2f750"
       },
       {
         "mode": "fixed",
@@ -193,34 +193,34 @@
         "hash_match_rate": 1.0,
         "divergence_px_mean": 0.0,
         "divergence_px_max": 0.0,
-        "first_hash": "1548421593335667"
+        "first_hash": "7031bc864fa2f750"
       },
       {
         "mode": "variable",
         "fps": 30.0,
         "reps": 20,
         "hash_match_rate": 0.0,
-        "divergence_px_mean": 14.664264139533,
-        "divergence_px_max": 116.287658691406,
-        "first_hash": "d523e20ab82579cf"
+        "divergence_px_mean": 25.7664845436811,
+        "divergence_px_max": 120.488548278809,
+        "first_hash": "961c23e4ad012167"
       },
       {
         "mode": "variable",
         "fps": 60.0,
         "reps": 20,
         "hash_match_rate": 0.0,
-        "divergence_px_mean": 0.104737346677575,
-        "divergence_px_max": 0.229928433895111,
-        "first_hash": "8c38c08ddb44d5d5"
+        "divergence_px_mean": 0.0943233252502978,
+        "divergence_px_max": 0.23845486342907,
+        "first_hash": "c98216b30855f9f0"
       },
       {
         "mode": "variable",
         "fps": 144.0,
         "reps": 20,
         "hash_match_rate": 0.0,
-        "divergence_px_mean": 0.666106289625168,
-        "divergence_px_max": 0.704573154449463,
-        "first_hash": "b5050ad11e87bb55"
+        "divergence_px_mean": 0.745818418264389,
+        "divergence_px_max": 0.788501918315887,
+        "first_hash": "a3dcf268de0b81c4"
       }
     ]
   },
