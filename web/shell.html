@@ -137,8 +137,11 @@ const engine = new Engine(GODOT_CONFIG);
 					statusProgress.value = current;
 					statusProgress.max = total;
 					const pct = Math.min(100, Math.round(current / total * 100));
-					document.getElementById('fill').style.width = pct + '%';
-					document.getElementById('pct').textContent = 'loading ' + pct + '%';
+					// Progress can still arrive after the loading overlay has been removed: guard both nodes.
+					const fill = document.getElementById('fill');
+					const label = document.getElementById('pct');
+					if (fill) fill.style.width = pct + '%';
+					if (label) label.textContent = 'loading ' + pct + '%';
 				} else {
 					statusProgress.removeAttribute('value');
 					statusProgress.removeAttribute('max');
