@@ -1,0 +1,26 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  headless-tests:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot ${{ env.GODOT_VERSION }} (Linux, official release)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          echo "GODOT=$RUNNER_TEMP/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Import project
+        run: '"$GODOT" --headless --path . --import || true'
+      - name: Headless tests (replay hash, timestep, coyote and buffer windows)
+        run: '"$GODOT" --headless --path . -s res://tests/run_tests.gd'
+      - name: Quick benchmark smoke
+        run: |
+          "$GODOT" --headless --path . -s res://bench/bench.gd -- --out build/quick-raw --seeds 1 --quick
+          node tools/summarize.mjs --raw build/quick-raw --out build/quick-results
