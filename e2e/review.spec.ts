@@ -42,3 +42,20 @@ test.describe('touch', () => {
     await page.screenshot({ path: `${DIR}/${PREFIX}-touch.png` });
   });
 });
+
+test.describe('touch, small embed', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 568, height: 320 } });
+  test('touch controls in a small phone-landscape embed', async ({ page }) => {
+    await page.goto('/#demo=6');
+    await page.waitForFunction(() => (window as any).__game?.scene === 'play', null, { timeout: 30_000 });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${DIR}/${PREFIX}-touch-small.png` });
+  });
+});
+
+test('attract mode opens on the desert saws', async ({ page }) => {
+  await page.goto('/#attract');
+  await page.waitForFunction(() => (window as any).__game?.scene === 'play', null, { timeout: 30_000 });
+  await page.waitForTimeout(5000);
+  await page.screenshot({ path: `${DIR}/${PREFIX}-attract.png` });
+});
