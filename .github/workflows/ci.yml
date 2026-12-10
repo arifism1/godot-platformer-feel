@@ -23,6 +23,11 @@ jobs:
         run: |
           timeout 300 "$GODOT" --headless --path . -s res://tests/run_tests.gd 2>&1 | tee test-output.txt
           grep -q " 0 failed" test-output.txt
+      - name: Game levels are solvable by the bot
+        shell: bash
+        run: |
+          timeout 300 "$GODOT" --headless --path . -s res://bench/solve_levels.gd 2>&1 | tee solve-output.txt
+          test "$(grep -c 'solved=true' solve-output.txt)" -eq 3
       - name: Quick benchmark smoke
         shell: bash
         run: |
