@@ -24,6 +24,10 @@ func _initialize() -> void:
 	test_buffer_window_is_exact()
 	test_hard_jumps_solvable_with_perfect_timing()
 	test_bot_is_seeded()
+	test_crumble_blocks()
+	test_moving_platform_carries_and_replays()
+	test_saws_kill_and_move_deterministically()
+	test_respawn_restores_crumbles()
 	print("\n%d passed, %d failed (%d ms)" % [passed, failed, Time.get_ticks_msec() - t0])
 	quit(0 if failed == 0 else 1)
 
@@ -191,3 +195,77 @@ func test_bot_is_seeded() -> void:
 		differs = differs or ea != ec
 	check(same, "same seed gives the same timing errors")
 	check(differs, "different seeds give different timing errors")
+
+
+func run_inputs(map, cell: Vector2i, inputs: PackedInt32Array):
+	var s = PlayerSim.new(map)
+	s.coyote_ticks = 6
+	s.buffer_ticks = 8
+	s.place_at_cell(cell)
+	for inp in inputs:
+		s.step(inp, PlayerSim.TICK)
+	return s
+
+
+func const_inputs(v: int, n: int) -> PackedInt32Array:
+	var a := PackedInt32Array()
+	a.resize(n)
+	a.fill(v)
+	return a
+
+
+func test_crumble_blocks() -> void:
+	print("crumbling blocks")
+	var map = TilemapData.from_text("\n".join(["      ", "      ", "  S   ", "######", "  %%  ", "      ", "      "]), "crumble")
+	# Stand on the crumble row: a 2-wide crumble under solid? Build directly: spawn above crumbles.
+	map = TilemapData.from_text("\n".join(["        ", "   S    ", "  %%%%  ", "        ", "        ", "        "]), "crumble")
+	var s = run_inputs(map, map.spawn, const_inputs(0, PlayerSim.CRUMBLE_DELAY - 2))
+	check(s.on_floor and not s.dead, "a crumbling block holds you at first")
+	s = run_inputs(map, map.spawn, const_inputs(0, PlayerSim.CRUMBLE_DELAY + 40))
+	check(s.dead or s.y > 3 * PlayerSim.TILE, "it breaks %d ticks after you stand on it and you fall" % PlayerSim.CRUMBLE_DELAY)
+	var a = run_inputs(map, map.spawn, const_inputs(0, 90))
+	var b = run_inputs(map, map.spawn, const_inputs(0, 90))
+	check(a.state_hash() == b.state_hash() and a.crumble == b.crumble, "crumble state is deterministic")
+
+
+func test_moving_platform_carries_and_replays() -> void:
+	print("moving platforms")
+	var map = TilemapData.from_text("\n".join(["; mover_range: 4", "          ", "  S       ", "  >>>     ", "          ", "          "]), "lift")
+	var s = run_inputs(map, map.spawn, const_inputs(0, 40))
+	check(s.riding == 0 and s.on_floor, "standing on a platform rides it")
+	var expected: float = map.platform_pos(0, 40).x - map.platform_pos(0, 1).x
+	var moved: float = s.x - ((map.spawn.x) * PlayerSim.TILE + (PlayerSim.TILE - s.width) * 0.5)
+	check(absf(moved - expected) < 1.0, "the platform carries you (%.1f px vs %.1f px)" % [moved, expected])
+	var rec := Replay.new()
+	rec.start_cell = map.spawn
+	for t in 300:
+		rec.record(PlayerSim.RIGHT if t > 120 and t < 150 else (PlayerSim.JUMP if t > 200 and t < 210 else 0))
+	var ref: String = rec.play_ticks(map).state_hash()
+	var r := rec.play_frames(map, "fixed_interp", FrameClock.frame_times(144.0, rec.duration() + 1.0, 5))
+	check(r.sim.state_hash() == ref, "platform replay hash is fps independent")
+
+
+func test_saws_kill_and_move_deterministically() -> void:
+	print("saws")
+	var map = TilemapData.from_text("\n".join(["; saw_range: 3", "            ", "  S   O     ", "############", "            "]), "saw")
+	var s = run_inputs(map, map.spawn, const_inputs(PlayerSim.RIGHT, 60))
+	check(s.dead, "running into a saw kills")
+	var m2 = TilemapData.from_text("\n".join(["; saw_range: 3", "            ", "  Q         ", "            "]), "saw2")
+	check(m2.saw_center(0, 0) == m2.saw_center(0, 120) and m2.saw_center(0, 30) != m2.saw_center(0, 0), "moving saws follow a fixed ping-pong path")
+
+
+func test_respawn_restores_crumbles() -> void:
+	print("respawn")
+	var map = TilemapData.from_text("\n".join(["          ", "  K       ", "  %%%     ", "          ", "          ", "          "]), "cp")
+	var s = PlayerSim.new(map)
+	s.auto_respawn = true
+	s.place_at_cell(map.checkpoints[0])
+	s.checkpoint = 0
+	var died := false
+	for t in 400:
+		s.step(0, PlayerSim.TICK)
+		if "death" in s.events:
+			died = true
+		if died and "respawn" in s.events:
+			break
+	check(died and not s.dead and s.crumble.count(0) == s.crumble.size(), "respawning on a crumbled checkpoint restores the blocks")

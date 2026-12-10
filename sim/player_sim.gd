@@ -305,6 +305,7 @@ func _die() -> void:
 func _respawn() -> void:
 	place_at_cell(map.checkpoints[checkpoint] if checkpoint >= 0 else map.spawn)
 	riding = -1
+	crumble.fill(0)  # crumbled blocks come back on respawn, so a checkpoint can never strand you
 	jumped_since_floor = false
 	last_press_time = -1e9
 	last_floor_time = -1e9
