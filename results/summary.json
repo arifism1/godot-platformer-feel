@@ -1,0 +1,473 @@
+{
+  "project": "godot-platformer-feel",
+  "generatedAt": "2026-12-10T06:48:22.738Z",
+  "seeds": {
+    "tuning": [
+      1,
+      2,
+      3
+    ],
+    "heldOut": [
+      101,
+      102,
+      103
+    ]
+  },
+  "headline": [
+    {
+      "label": "Chosen jump windows",
+      "value": "coyote 6 / buffer 8 ticks",
+      "detail": "100 ms / 133 ms at 60 Hz; knee of the sweep on tuning seeds, confirmed on held-out seeds"
+    },
+    {
+      "label": "Hard-jump success",
+      "value": "27.7% → 83.1%",
+      "detail": "no windows vs chosen windows, held-out seeds, 200 bot attempts per hard jump per seed, σ = 50 ms"
+    },
+    {
+      "label": "Replay determinism",
+      "value": "18/18 fixed-step replays match",
+      "detail": "same end-state hash at 30/60/144 fps with jittered frames; variable dt matched 0/18 (up to 124.34 px off)"
+    }
+  ],
+  "tables": [
+    {
+      "title": "Hard-jump success rate by coyote (rows) × buffer (columns), ticks, mean of tuning seeds 1, 2, 3",
+      "columns": [
+        "coyote \\ buffer",
+        "0",
+        "2",
+        "4",
+        "6",
+        "8",
+        "10"
+      ],
+      "rows": [
+        [
+          "0",
+          "28.1%",
+          "33.4%",
+          "39.5%",
+          "44.6%",
+          "46.1%",
+          "46.5%"
+        ],
+        [
+          "2",
+          "43.2%",
+          "50.7%",
+          "59.2%",
+          "66.3%",
+          "68.6%",
+          "69.2%"
+        ],
+        [
+          "4",
+          "51.8%",
+          "60.1%",
+          "69.3%",
+          "77.1%",
+          "79.9%",
+          "80.5%"
+        ],
+        [
+          "6",
+          "54.8%",
+          "63.3%",
+          "72.9%",
+          "80.9%",
+          "83.7%",
+          "84.3%"
+        ],
+        [
+          "8",
+          "55.4%",
+          "64.0%",
+          "73.6%",
+          "81.7%",
+          "84.6%",
+          "85.2%"
+        ],
+        [
+          "10",
+          "55.5%",
+          "64.1%",
+          "73.7%",
+          "81.7%",
+          "84.6%",
+          "85.3%"
+        ]
+      ]
+    },
+    {
+      "title": "Window pairs compared (mean [95% bootstrap CI] over seeds)",
+      "columns": [
+        "Coyote / buffer (ticks)",
+        "Success, tuning seeds",
+        "Success, held-out seeds",
+        "Extra ledge reach (px)",
+        "Buffered jump apex loss (px)"
+      ],
+      "rows": [
+        [
+          "0 / 0",
+          "28.1% [27.3%, 29.0%]",
+          "27.7% [26.8%, 28.7%]",
+          "0.0",
+          "0.0"
+        ],
+        [
+          "6 / 8 (chosen)",
+          "83.7% [83.1%, 84.2%]",
+          "83.1% [81.6%, 83.8%]",
+          "11.0",
+          "3.4"
+        ],
+        [
+          "10 / 10 (best)",
+          "85.3% [84.3%, 85.9%]",
+          "84.9% [84.0%, 85.4%]",
+          "13.1",
+          "7.6"
+        ]
+      ]
+    },
+    {
+      "title": "Success per hard jump, held-out seeds",
+      "columns": [
+        "Hard jump",
+        "Jumps (kind)",
+        "No windows",
+        "Chosen 6/8"
+      ],
+      "rows": [
+        [
+          "Gaps/A",
+          "edge",
+          "52.0%",
+          "96.5%"
+        ],
+        [
+          "Gaps/B",
+          "edge",
+          "34.3%",
+          "78.0%"
+        ],
+        [
+          "Gaps/C",
+          "edge",
+          "57.3%",
+          "98.5%"
+        ],
+        [
+          "Pillars/A",
+          "edge → land → land",
+          "4.2%",
+          "66.5%"
+        ],
+        [
+          "Pillars/B",
+          "edge → land → land",
+          "5.3%",
+          "91.8%"
+        ],
+        [
+          "Pillars/C",
+          "edge → land → land",
+          "3.2%",
+          "72.8%"
+        ],
+        [
+          "Mixed/A",
+          "edge → land",
+          "14.2%",
+          "69.7%"
+        ],
+        [
+          "Mixed/B",
+          "edge → edge",
+          "21.3%",
+          "78.5%"
+        ],
+        [
+          "Mixed/C",
+          "edge",
+          "57.7%",
+          "95.3%"
+        ]
+      ]
+    },
+    {
+      "title": "What large windows cost (deterministic, same for every seed)",
+      "columns": [
+        "Window (ticks)",
+        "Coyote: extra ledge reach (px)",
+        "Buffer: apex loss of a buffered press (px)"
+      ],
+      "rows": [
+        [
+          "0",
+          "0.0",
+          "0.0"
+        ],
+        [
+          "2",
+          "4.4",
+          "0.0"
+        ],
+        [
+          "4",
+          "8.2",
+          "0.0"
+        ],
+        [
+          "6",
+          "11.0",
+          "1.0"
+        ],
+        [
+          "8",
+          "12.8",
+          "3.4"
+        ],
+        [
+          "10",
+          "13.1",
+          "7.6"
+        ]
+      ]
+    },
+    {
+      "title": "Game loop modes with jittered frame times (mean [95% CI] over 6 seed(s), 20 runs each)",
+      "columns": [
+        "Loop",
+        "Render fps",
+        "On-screen speed SD (px/s)",
+        "Jump apex (px)",
+        "Apex SD within fps (px)",
+        "Replay hash match",
+        "Replay divergence (px)"
+      ],
+      "rows": [
+        [
+          "fixed 60 Hz + interpolation",
+          "30",
+          "0.00 [0.00, 0.00]",
+          "53.67 [53.67, 53.67]",
+          "0.000 [0.000, 0.000]",
+          "100%",
+          "0.000 [0.000, 0.000]"
+        ],
+        [
+          "fixed 60 Hz + interpolation",
+          "60",
+          "0.00 [0.00, 0.00]",
+          "53.67 [53.67, 53.67]",
+          "0.000 [0.000, 0.000]",
+          "100%",
+          "0.000 [0.000, 0.000]"
+        ],
+        [
+          "fixed 60 Hz + interpolation",
+          "144",
+          "0.00 [0.00, 0.00]",
+          "53.67 [53.67, 53.67]",
+          "0.000 [0.000, 0.000]",
+          "100%",
+          "0.000 [0.000, 0.000]"
+        ],
+        [
+          "fixed 60 Hz, no interpolation",
+          "30",
+          "33.67 [31.74, 35.62]",
+          "53.67 [53.67, 53.67]",
+          "0.000 [0.000, 0.000]",
+          "100%",
+          "0.000 [0.000, 0.000]"
+        ],
+        [
+          "fixed 60 Hz, no interpolation",
+          "60",
+          "60.29 [58.73, 61.65]",
+          "53.67 [53.67, 53.67]",
+          "0.000 [0.000, 0.000]",
+          "100%",
+          "0.000 [0.000, 0.000]"
+        ],
+        [
+          "fixed 60 Hz, no interpolation",
+          "144",
+          "183.88 [182.51, 185.50]",
+          "53.67 [53.67, 53.67]",
+          "0.000 [0.000, 0.000]",
+          "100%",
+          "0.000 [0.000, 0.000]"
+        ],
+        [
+          "variable dt",
+          "30",
+          "0.15 [0.05, 0.25]",
+          "49.48 [49.39, 49.61]",
+          "0.616 [0.551, 0.679]",
+          "0%",
+          "11.347 [5.832, 16.837]"
+        ],
+        [
+          "variable dt",
+          "60",
+          "0.00 [0.00, 0.00]",
+          "53.50 [53.49, 53.52]",
+          "0.214 [0.197, 0.232]",
+          "0%",
+          "0.086 [0.072, 0.100]"
+        ],
+        [
+          "variable dt",
+          "144",
+          "0.00 [0.00, 0.00]",
+          "55.88 [55.87, 55.88]",
+          "0.054 [0.049, 0.059]",
+          "0%",
+          "0.666 [0.664, 0.669]"
+        ]
+      ]
+    },
+    {
+      "title": "Replay determinism: one 156-tick recording (fixed_interp at 60 fps) played back at each fps; reference hash per seed",
+      "columns": [
+        "Seed",
+        "Reference hash",
+        "fixed 60 Hz + interpolation @ 30",
+        "fixed 60 Hz + interpolation @ 60",
+        "fixed 60 Hz + interpolation @ 144",
+        "fixed 60 Hz, no interpolation @ 30",
+        "fixed 60 Hz, no interpolation @ 60",
+        "fixed 60 Hz, no interpolation @ 144",
+        "variable dt @ 30",
+        "variable dt @ 60",
+        "variable dt @ 144"
+      ],
+      "rows": [
+        [
+          "1",
+          "1548421593335667",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "differs (124.34 px max)",
+          "differs (0.32 px max)",
+          "differs (0.73 px max)"
+        ],
+        [
+          "2",
+          "1548421593335667",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "differs (1.64 px max)",
+          "differs (0.27 px max)",
+          "differs (0.70 px max)"
+        ],
+        [
+          "3",
+          "1548421593335667",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "differs (104.79 px max)",
+          "differs (0.19 px max)",
+          "differs (0.71 px max)"
+        ],
+        [
+          "101",
+          "1548421593335667",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "differs (105.00 px max)",
+          "differs (0.20 px max)",
+          "differs (0.70 px max)"
+        ],
+        [
+          "102",
+          "1548421593335667",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "differs (123.36 px max)",
+          "differs (0.16 px max)",
+          "differs (0.72 px max)"
+        ],
+        [
+          "103",
+          "1548421593335667",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "match",
+          "differs (116.29 px max)",
+          "differs (0.23 px max)",
+          "differs (0.70 px max)"
+        ]
+      ]
+    }
+  ],
+  "charts": [
+    {
+      "file": "success_heatmap.svg",
+      "title": "Hard-jump success by coyote × buffer window"
+    },
+    {
+      "file": "success_vs_window.svg",
+      "title": "Success vs window size"
+    },
+    {
+      "file": "window_cost.svg",
+      "title": "What large windows cost"
+    },
+    {
+      "file": "jitter_by_mode.svg",
+      "title": "On-screen speed jitter by loop mode and fps"
+    },
+    {
+      "file": "apex_by_fps.svg",
+      "title": "Jump apex height by loop mode and fps"
+    }
+  ],
+  "decisions": [
+    {
+      "title": "Coyote time and jump buffer",
+      "choice": "coyote 6 ticks (100 ms), buffer 8 ticks (133 ms)",
+      "evidence": "Knee rule on tuning seeds: smallest total window within 2 pp of the best cell (coyote 10 / buffer 10: 85.3% [84.3%, 85.9%]). Chosen cell: 83.7% [83.1%, 84.2%] vs 28.1% [27.3%, 29.0%] with no windows. Held-out seeds: 83.1% [81.6%, 83.8%] vs held-out best 84.9% [84.0%, 85.4%] (coyote 10 / buffer 10); the held-out seeds agree. Cost: +11.0 px of ledge reach (vs +13.1 px at 10 ticks), 3.4 px lower apex for a buffered press (vs 7.6 px at 10 ticks)."
+    },
+    {
+      "title": "Game loop",
+      "choice": "fixed 60 Hz + interpolation",
+      "evidence": "Rule: among loops whose replays reproduce the recorded hash at every fps, pick the least on-screen speed jitter at 144 fps. Speed SD at 144 fps: interpolated 0.00 [0.00, 0.00] px/s, no interpolation 183.88 [182.51, 185.50] px/s, variable dt 0.00 [0.00, 0.00] px/s. Replay hash matches: fixed step 18/18, variable dt 0/18 (max divergence 124.34 px). Variable-dt apex ranges 49.48–55.88 px across 30/60/144 fps; fixed step 53.67–53.67 px."
+    }
+  ],
+  "environment": {
+    "godot": "4.7.2-stable (official)",
+    "os": "macOS",
+    "cpu": "Apple M2",
+    "gitSha": "3a96a8e",
+    "quick": false
+  }
+}

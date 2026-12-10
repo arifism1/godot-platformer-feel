@@ -1,0 +1,230 @@
+{
+  "experiment": "timestep",
+  "seed": 101,
+  "quick": false,
+  "godot": "4.7.2-stable (official)",
+  "os": "macOS",
+  "cpu": "Apple M2",
+  "cpu_count": 8,
+  "git_sha": "3a96a8e",
+  "generated_at": "2026-12-10T06:47:34",
+  "elapsed_ms": 333,
+  "fps": [
+    30.0,
+    60.0,
+    144.0
+  ],
+  "modes": [
+    "fixed_interp",
+    "fixed",
+    "variable"
+  ],
+  "frame_jitter_sd": 0.2,
+  "scenario_seconds": 2.6,
+  "steady_run_window_s": [
+    0.25,
+    0.579999983310699
+  ],
+  "physics": {
+    "tick_hz": 60,
+    "run_speed": 150.0,
+    "gravity": 2000.0,
+    "jump_speed": 480.0,
+    "release_gravity_mult": 3.0,
+    "width": 12.0,
+    "height": 14.0,
+    "tile": 16.0
+  },
+  "runs": [
+    {
+      "mode": "fixed_interp",
+      "fps": 30.0,
+      "reps": 20,
+      "vel_sd": 0.000000000000025006174082516,
+      "vel_mean": 150.0,
+      "apex_mean": 53.6666666666667,
+      "apex_sd": 0.0000000000000218700439536367,
+      "apex_min": 53.6666666666667,
+      "apex_max": 53.6666666666667
+    },
+    {
+      "mode": "fixed_interp",
+      "fps": 60.0,
+      "reps": 20,
+      "vel_sd": 0.0000000000000439599334617616,
+      "vel_mean": 150.0,
+      "apex_mean": 53.6666666666667,
+      "apex_sd": 0.0000000000000218700439536367,
+      "apex_min": 53.6666666666667,
+      "apex_max": 53.6666666666667
+    },
+    {
+      "mode": "fixed_interp",
+      "fps": 144.0,
+      "reps": 20,
+      "vel_sd": 0.000000000000864085097867116,
+      "vel_mean": 150.0,
+      "apex_mean": 53.6666666666667,
+      "apex_sd": 0.0000000000000218700439536367,
+      "apex_min": 53.6666666666667,
+      "apex_max": 53.6666666666667
+    },
+    {
+      "mode": "fixed",
+      "fps": 30.0,
+      "reps": 20,
+      "vel_sd": 30.8182117707673,
+      "vel_mean": 148.962109343843,
+      "apex_mean": 53.6666666666667,
+      "apex_sd": 0.0000000000000218700439536367,
+      "apex_min": 53.6666666666667,
+      "apex_max": 53.6666666666667
+    },
+    {
+      "mode": "fixed",
+      "fps": 60.0,
+      "reps": 20,
+      "vel_sd": 61.9877082349124,
+      "vel_mean": 147.223580765112,
+      "apex_mean": 53.6666666666667,
+      "apex_sd": 0.0000000000000218700439536367,
+      "apex_min": 53.6666666666667,
+      "apex_max": 53.6666666666667
+    },
+    {
+      "mode": "fixed",
+      "fps": 144.0,
+      "reps": 20,
+      "vel_sd": 185.534799994644,
+      "vel_mean": 148.624474722699,
+      "apex_mean": 53.6666666666667,
+      "apex_sd": 0.0000000000000218700439536367,
+      "apex_min": 53.6666666666667,
+      "apex_max": 53.6666666666667
+    },
+    {
+      "mode": "variable",
+      "fps": 30.0,
+      "reps": 20,
+      "vel_sd": 0.0000000000000031880098545591,
+      "vel_mean": 150.0,
+      "apex_mean": 49.7927688764652,
+      "apex_sd": 0.631773389923604,
+      "apex_min": 48.8429176053502,
+      "apex_max": 50.7895873897509
+    },
+    {
+      "mode": "variable",
+      "fps": 60.0,
+      "reps": 20,
+      "vel_sd": 0.00000000000000454870265859333,
+      "vel_mean": 150.0,
+      "apex_mean": 53.4826585827429,
+      "apex_sd": 0.227557628997961,
+      "apex_min": 53.0735707247189,
+      "apex_max": 53.9487007067217
+    },
+    {
+      "mode": "variable",
+      "fps": 144.0,
+      "reps": 20,
+      "vel_sd": 0.000000000000598607326740932,
+      "vel_mean": 150.0,
+      "apex_mean": 55.8686400779761,
+      "apex_sd": 0.0533298097654164,
+      "apex_min": 55.7427310427188,
+      "apex_max": 55.9610698205903
+    }
+  ],
+  "replay": {
+    "reference": "fixed_interp at 60 fps",
+    "ticks": 156,
+    "reference_hash": "1548421593335667",
+    "runs": [
+      {
+        "mode": "fixed_interp",
+        "fps": 30.0,
+        "reps": 20,
+        "hash_match_rate": 1.0,
+        "divergence_px_mean": 0.0,
+        "divergence_px_max": 0.0,
+        "first_hash": "1548421593335667"
+      },
+      {
+        "mode": "fixed_interp",
+        "fps": 60.0,
+        "reps": 20,
+        "hash_match_rate": 1.0,
+        "divergence_px_mean": 0.0,
+        "divergence_px_max": 0.0,
+        "first_hash": "1548421593335667"
+      },
+      {
+        "mode": "fixed_interp",
+        "fps": 144.0,
+        "reps": 20,
+        "hash_match_rate": 1.0,
+        "divergence_px_mean": 0.0,
+        "divergence_px_max": 0.0,
+        "first_hash": "1548421593335667"
+      },
+      {
+        "mode": "fixed",
+        "fps": 30.0,
+        "reps": 20,
+        "hash_match_rate": 1.0,
+        "divergence_px_mean": 0.0,
+        "divergence_px_max": 0.0,
+        "first_hash": "1548421593335667"
+      },
+      {
+        "mode": "fixed",
+        "fps": 60.0,
+        "reps": 20,
+        "hash_match_rate": 1.0,
+        "divergence_px_mean": 0.0,
+        "divergence_px_max": 0.0,
+        "first_hash": "1548421593335667"
+      },
+      {
+        "mode": "fixed",
+        "fps": 144.0,
+        "reps": 20,
+        "hash_match_rate": 1.0,
+        "divergence_px_mean": 0.0,
+        "divergence_px_max": 0.0,
+        "first_hash": "1548421593335667"
+      },
+      {
+        "mode": "variable",
+        "fps": 30.0,
+        "reps": 20,
+        "hash_match_rate": 0.0,
+        "divergence_px_mean": 6.41192685365677,
+        "divergence_px_max": 105.001937866211,
+        "first_hash": "2018c452e2805636"
+      },
+      {
+        "mode": "variable",
+        "fps": 60.0,
+        "reps": 20,
+        "hash_match_rate": 0.0,
+        "divergence_px_mean": 0.110683231288567,
+        "divergence_px_max": 0.200800240039825,
+        "first_hash": "5f81c1fd9362a2bc"
+      },
+      {
+        "mode": "variable",
+        "fps": 144.0,
+        "reps": 20,
+        "hash_match_rate": 0.0,
+        "divergence_px_mean": 0.660749551653862,
+        "divergence_px_max": 0.695771336555481,
+        "first_hash": "f9d0eb39ea60683b"
+      }
+    ]
+  },
+  "counters": {
+    "sim_steps": 61825
+  }
+}
