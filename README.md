@@ -329,5 +329,3 @@ The full benchmark used for the results above is split into chunks (`--exp coyot
 - **The tile resolver is not swept.** It is correct when one step moves less than a tile, which the fixed 60 Hz tick guarantees. Large variable-dt steps break it.
 - **Touch controls were only tested with emulated touch,** not on a physical phone. Gamepad bindings exist but were not tested with a physical gamepad.
 - **The hero has two animation frames in the art pack.** Poses come from squash, stretch and tilt.
-
-Built with Claude Code assistance.
