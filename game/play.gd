@@ -229,7 +229,7 @@ func _present(delta: float) -> void:
 	shake = maxf(0.0, shake - delta * 30.0)
 	camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake if App.settings.shake else Vector2.ZERO
 	backdrop.scroll = camera.get_screen_center_position().x
-	overlay.visible = App.settings.overlay
+	overlay.visible = App.settings.overlay and not paused and not complete_shown
 	ents.queue_redraw()
 	var ticks: int = sim.finish_tick if sim.finished else sim.tick
 	lbl_time.text = App.fmt_time(ticks)

@@ -75,6 +75,11 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	frames += 1
+	if _shot_path != "" and frames == _shot_frames - 30 and OS.get_cmdline_user_args().has("--press"):
+		var ev := InputEventAction.new()
+		ev.action = OS.get_cmdline_user_args()[OS.get_cmdline_user_args().find("--press") + 1]
+		ev.pressed = true
+		Input.parse_input_event(ev)
 	if _shot_path != "" and frames == _shot_frames:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_shot_path)
