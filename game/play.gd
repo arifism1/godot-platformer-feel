@@ -10,7 +10,7 @@ const FixedStepper = preload("res://sim/fixed_stepper.gd")
 const Replay = preload("res://sim/replay.gd")
 const Art = preload("res://game/art.gd")
 const UI = preload("res://game/ui.gd")
-const Backdrop = preload("res://game/backdrop.gd")
+const WorldBackdrop = preload("res://game/world_backdrop.gd")
 const Overlay = preload("res://game/overlay.gd")
 
 ## Measured defaults (results/summary.json): coyote 6 ticks, buffer 8 ticks at 60 Hz.
@@ -44,6 +44,8 @@ var look := 0.0
 var run_phase := 0.0
 var gems_seen := PackedByteArray()
 var spring_anim := {}
+var flag_pop := 0.0
+var touch_buttons: Array[TouchScreenButton] = []
 var debug_autorun := false  # review screenshots only: walk right into the exit
 
 var tiles := Node2D.new()
@@ -51,7 +53,9 @@ var ents := Node2D.new()
 var player := Sprite2D.new()
 var ghost_sprite := Sprite2D.new()
 var camera := Camera2D.new()
-var backdrop := Backdrop.new()
+var backdrop := WorldBackdrop.new()
+var corpse := Sprite2D.new()
+var lbl_target: Label
 var dust := CPUParticles2D.new()
 var burst := CPUParticles2D.new()
 var sparkle := CPUParticles2D.new()
@@ -76,6 +80,8 @@ func _ready() -> void:
 	bg_layer.layer = -10
 	add_child(bg_layer)
 	bg_layer.add_child(backdrop)
+	backdrop.theme_name = str(map.meta.get("theme", "meadow"))
+	App.play_music(backdrop.theme_name)
 	tiles.draw.connect(_draw_tiles)
 	add_child(tiles)
 	ents.draw.connect(_draw_entities)
@@ -86,6 +92,15 @@ func _ready() -> void:
 		s.offset = Vector2(0, -12)
 		add_child(s)
 	ghost_sprite.modulate = Color(1, 1, 1, 0.45)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://game/shaders/outline.gdshader")
+	player.material = mat
+	corpse.texture = Art.CHARS
+	corpse.region_enabled = true
+	corpse.region_rect = Art.char_rect(Art.PLAYER[1])
+	corpse.visible = false
+	corpse.material = mat
+	add_child(corpse)
 	ghost_sprite.region_rect = Art.char_rect(Art.GHOST[0])
 	_setup_particles()
 	camera.zoom = Vector2(ZOOM, ZOOM)
@@ -99,10 +114,10 @@ func _ready() -> void:
 	_build_hud()
 	start_run()
 	camera.reset_smoothing()
-	if App.has_meta("debug_complete"):  # review screenshots: start next to the exit
+	if App.has_meta("debug_complete") or App.attract:  # review shots and trailer: play the solver plan
 		App.remove_meta("debug_complete")
 		debug_autorun = true
-	_toast(str(map.meta.get("hint", "")), 5.0)
+	_toast("%s  %s" % [def.id, str(def.name).to_upper()], 2.0)
 
 
 func start_run() -> void:
@@ -144,14 +159,23 @@ func ghost_label() -> String:
 	return "%s, %s" % ["best run" if ghost_is_best else "last attempt", "on" if show_ghost else "hidden"]
 
 
+## Input of the level's solver plan ("; demo: tick:hold,..."; negative hold = stand still).
+func demo_input(tick: int) -> int:
+	var inp := PlayerSim.RIGHT
+	for part in str(map.meta.get("demo", "")).split(",", false):
+		var pr := part.split(":")
+		var n := absi(int(pr[1]))
+		if tick >= int(pr[0]) and tick < int(pr[0]) + n:
+			if int(pr[1]) > 0:
+				inp |= PlayerSim.JUMP
+			else:
+				inp = 0
+	return inp
+
+
 func poll_input() -> int:
 	if debug_autorun:  # replay the solver's plan from the level file (bench/solve_levels.gd)
-		var inp := PlayerSim.RIGHT
-		for part in str(map.meta.get("demo", "")).split(",", false):
-			var pr := part.split(":")
-			if sim.tick >= int(pr[0]) and sim.tick < int(pr[0]) + int(pr[1]):
-				inp |= PlayerSim.JUMP
-		return inp
+		return demo_input(sim.tick)
 	var inp := 0
 	if Input.is_action_pressed("left"):
 		inp |= PlayerSim.LEFT
@@ -179,6 +203,8 @@ func _simulate(delta: float) -> void:
 	var n := stepper.advance(delta)
 	var inp := 0 if sim.finished else poll_input()
 	for i in n:
+		if debug_autorun and not sim.finished:
+			inp = demo_input(sim.tick)  # tapes are per tick, not per frame
 		prev = Vector2(sim.x, sim.y)
 		sim.step(inp, PlayerSim.TICK)
 		if not sim.finished or sim.finish_tick == sim.tick - 1:
@@ -192,7 +218,12 @@ func _simulate(delta: float) -> void:
 			break
 	if sim.finished and not complete_shown:
 		finish_timer += delta
-		if finish_timer > 0.7:
+		if App.attract:
+			if finish_timer > 1.6:
+				complete_shown = true
+				App.current_level = (level_index + 1) % App.LEVELS.size()
+				App.goto("res://game/play.tscn")
+		elif finish_timer > 0.7:
 			_show_complete()
 
 
@@ -215,6 +246,12 @@ func _present(delta: float) -> void:
 		breathe = Vector2(1.0 + 0.03 * sin(t * 3.0), 1.0 - 0.03 * sin(t * 3.0))
 	player.region_rect = Art.char_rect(Art.PLAYER[frame])
 	player.scale = squash * breathe
+	var bob := 0.0
+	if sim.on_floor and absf(sim.vx) > 10.0:
+		bob = -absf(sin(run_phase * PI)) * 2.0
+	player.offset = Vector2(0, -12 + bob)
+	var tilt := 0.0 if sim.on_floor else clampf(sim.vx / 160.0, -1.0, 1.0) * (0.18 if sim.vy < 0.0 else 0.1)
+	player.rotation = lerp_angle(player.rotation, tilt, minf(1.0, delta * 14.0))
 	if ghost != null:
 		ghost_render = ghost_prev.lerp(Vector2(ghost.x, ghost.y), a)
 		ghost_sprite.position = ghost_render + Vector2(ghost.width * 0.5, ghost.height)
@@ -228,13 +265,22 @@ func _present(delta: float) -> void:
 	camera.position = feet + Vector2(look, -40.0)
 	shake = maxf(0.0, shake - delta * 30.0)
 	camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake if App.settings.shake else Vector2.ZERO
-	backdrop.scroll = camera.get_screen_center_position().x
+	backdrop.cam = camera.get_screen_center_position()
 	overlay.visible = App.settings.overlay and not paused and not complete_shown
+	flag_pop = maxf(0.0, flag_pop - delta * 3.0)
 	ents.queue_redraw()
 	var ticks: int = sim.finish_tick if sim.finished else sim.tick
 	lbl_time.text = App.fmt_time(ticks)
 	lbl_gems.text = "%d/%d" % [sim.gems_collected, map.gems.size()]
 	lbl_deaths.text = "x%d" % sim.deaths
+	lbl_target.text = _target_text()
+	if not touch_buttons.is_empty():
+		var vp := get_viewport_rect().size
+		touch_buttons[0].position = Vector2(24, vp.y - 112)
+		touch_buttons[1].position = Vector2(124, vp.y - 112)
+		touch_buttons[2].position = Vector2(vp.x - 112, vp.y - 112)
+		touch_buttons[3].position = Vector2(vp.x * 0.5 - 28, vp.y - 72)
+		touch_buttons[3].scale = Vector2(0.6, 0.6)
 
 
 func _on_event(e: String) -> void:
@@ -263,16 +309,25 @@ func _on_event(e: String) -> void:
 					_emit(sparkle, Vector2(g) * Art.T + Vector2(9, 9))
 					_popup("+1", Vector2(g) * Art.T + Vector2(9, 0), Color("#7fe3ff"))
 			App.play("gem", 1.0 + 0.06 * sim.gems_collected)
+		"crumble_start":
+			App.play("land", 0.6)
+		"crumble":
+			App.play("land", 0.5)
 		"checkpoint":
 			App.play("checkpoint")
+			var kc: Vector2i = map.checkpoints[sim.checkpoint]
+			_emit(sparkle, Vector2(kc) * Art.T + Vector2(9, 4))
+			flag_pop = 1.0
 			_toast("Checkpoint", 1.2)
 		"death":
 			App.play("death")
+			_corpse_anim(Vector2(sim.x + sim.width * 0.5, sim.y + sim.height))
 			_emit(burst, Vector2(sim.x + sim.width * 0.5, sim.y + sim.height * 0.5))
 			shake = 7.0
 			hitstop = 5
 		"respawn":
 			App.play("respawn")
+			_emit(sparkle, Vector2(sim.x + sim.width * 0.5, sim.y + sim.height * 0.5))
 			squash = Vector2(0.4, 1.6)
 			camera.reset_smoothing()
 		"finish":
@@ -282,6 +337,8 @@ func _on_event(e: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if App.attract:
+		return
 	if event.is_action_pressed("pause"):
 		if complete_shown:
 			return
@@ -305,7 +362,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		if not paused and not complete_shown and not debug_autorun and is_inside_tree():
+		if not paused and not complete_shown and not debug_autorun and not App.attract and is_inside_tree():
 			_pause()
 
 
@@ -409,9 +466,14 @@ func _build_hud() -> void:
 	lbl_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	lbl_level.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(lbl_level)
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_theme_constant_override("separation", 0)
+	bar.add_child(mid)
 	lbl_time = UI.label("0:00.00", 24, Color("#f6b73c"))
-	lbl_time.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(lbl_time)
+	mid.add_child(lbl_time)
+	lbl_target = UI.label("", 12, Color("#ffffff"))
+	mid.add_child(lbl_target)
 	var right := HBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.alignment = BoxContainer.ALIGNMENT_END
@@ -426,16 +488,32 @@ func _build_hud() -> void:
 	right.add_child(_icon(Art.TILES, Art.tile_rect(Art.HEART)))
 	lbl_deaths = UI.label("x0", 16)
 	right.add_child(lbl_deaths)
-	toast = UI.label("", 16)
-	toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	toast.offset_top = -70
-	toast.offset_bottom = -40
-	toast.offset_left = -400
-	toast.offset_right = 400
+	toast = UI.label("", 14)
+	var tb := StyleBoxFlat.new()
+	tb.bg_color = Color(0.1, 0.11, 0.16, 0.88)
+	tb.border_color = Color("#f6b73c")
+	tb.set_border_width_all(2)
+	tb.content_margin_left = 14
+	tb.content_margin_right = 14
+	tb.content_margin_top = 6
+	tb.content_margin_bottom = 6
+	toast.add_theme_stylebox_override("normal", tb)
+	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast.offset_top = 64
 	toast.modulate.a = 0.0
 	hud.add_child(toast)
 	overlay.game = self
 	hud_layer.add_child(overlay)
+	if DisplayServer.is_touchscreen_available() and not App.attract:
+		for spec in [["left", "<"], ["right", ">"], ["jump", "^"], ["pause", "II"]]:
+			var b := TouchScreenButton.new()
+			b.action = spec[0]
+			b.texture_normal = _touch_texture(spec[1], 0.35)
+			b.texture_pressed = _touch_texture(spec[1], 0.6)
+			b.visibility_mode = TouchScreenButton.VISIBILITY_TOUCHSCREEN_ONLY
+			hud_layer.add_child(b)
+			touch_buttons.append(b)
 
 
 func _icon(tex: Texture2D, r: Rect2) -> TextureRect:
@@ -480,19 +558,80 @@ func _draw_tiles() -> void:
 			var pos := Vector2(c, r) * Art.T
 			if k == TilemapData.SOLID:
 				Art.draw_tile(tiles, Art.ground_tile(map, c, r), pos)
-				if r > 0 and map.kind_at(c, r - 1) == TilemapData.EMPTY and (c * 31 + r * 17) % 9 == 0 and not _occupied(c, r - 1):
-					Art.draw_tile(tiles, Art.DECOR[(c * 7 + r) % Art.DECOR.size()], pos - Vector2(0, Art.T))
+				if r > 0 and map.kind_at(c, r - 1) == TilemapData.EMPTY and (c * 31 + r * 17) % 5 == 0 and not _occupied(c, r - 1):
+					var deco: Array = Art.DECOR_DESERT if map.meta.get("theme", "") == "desert" else Art.DECOR
+					Art.draw_tile(tiles, deco[(c * 7 + r) % deco.size()], pos - Vector2(0, Art.T))
 			elif k == TilemapData.SPIKE:
 				Art.draw_tile(tiles, Art.SPIKES, pos)
 
 
 func _occupied(c: int, r: int) -> bool:
 	var cell := Vector2i(c, r)
+	for sg in map.signs:
+		if sg.cell == cell:
+			return true
+	for sw in map.saws:
+		if sw.cell == cell:
+			return true
 	return map.gems.has(cell) or map.checkpoints.has(cell) or cell == map.spawn or cell == map.goal \
 		or cell == map.goal + Vector2i(0, -1) or map.kind_at(c, r + 1) == TilemapData.SPRING
 
 
 func _draw_entities() -> void:
+	# drop shadow under the hero: fades with height above the floor below
+	if not sim.dead:
+		var fx: float = render_pos.x + sim.width * 0.5
+		var fy: float = render_pos.y + sim.height
+		var c := int(fx / Art.T)
+		for rr in range(int(fy / Art.T), map.rows):
+			if sim.solid_at(c, rr):
+				var h: float = rr * Art.T - fy
+				var a := clampf(1.0 - h / 90.0, 0.0, 1.0) * 0.35
+				var w := 8.0 * (0.6 + 0.4 * a / 0.35)
+				ents.draw_set_transform(Vector2(fx, rr * Art.T), 0.0, Vector2(1.0, 0.35))
+				ents.draw_circle(Vector2.ZERO, w, Color(0, 0, 0, a))
+				ents.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				break
+	for i in map.crumbles.size():
+		var cc: Vector2i = map.crumbles[i]
+		var st: int = sim.crumble[i]
+		if st >= 0:
+			var jiggle := Vector2(randf_range(-1, 1), 0) if st > 0 else Vector2.ZERO
+			Art.draw_tile(ents, Art.CRUMBLE, Vector2(cc) * Art.T + jiggle, Color(1, 0.85, 0.75) if st > 0 else Color.WHITE)
+		else:
+			ents.draw_rect(Rect2(Vector2(cc) * Art.T + Vector2(2, 2), Vector2(Art.T - 4, Art.T - 4)), Color(1, 1, 1, 0.12), false, 1.0)
+	var tick_f: float = sim.tick + stepper.alpha() - 1.0
+	for i in map.platforms.size():
+		var p: Dictionary = map.platforms[i]
+		var pa: Vector2 = map.platform_pos(i, int(floor(tick_f)))
+		var pb: Vector2 = map.platform_pos(i, int(floor(tick_f)) + 1)
+		var pos := pa.lerp(pb, tick_f - floor(tick_f))
+		for k in p.width:
+			var idx: int = Art.PLANK[1]
+			if k == 0:
+				idx = Art.PLANK[0]
+			elif k == p.width - 1:
+				idx = Art.PLANK[2]
+			Art.draw_tile(ents, idx, pos + Vector2(k * Art.T, 0))
+	for i in map.saws.size():
+		var sc: Vector2 = map.saw_center(i, sim.tick)
+		ents.draw_set_transform(sc, t * 9.0, Vector2.ONE)
+		ents.draw_texture_rect_region(Art.CHARS, Rect2(-12, -12, 24, 24), Art.char_rect(Art.SAW_CHAR))
+		ents.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var font: Font = App.font_ui
+	for sg in map.signs:
+		var spos := Vector2(sg.cell) * Art.T
+		Art.draw_tile(ents, Art.SIGN, spos)
+		var near: bool = absf(render_pos.x - spos.x) < Art.T * 3.0 and absf(render_pos.y - spos.y) < Art.T * 3.0
+		if near and str(sg.text) != "":
+			var fs := 8
+			var size := font.get_string_size(sg.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			var box := Rect2(spos + Vector2(Art.T * 0.5 - size.x * 0.5 - 5, -Art.T - size.y - 6), size + Vector2(10, 8))
+			box.position.x = clampf(box.position.x, 2.0, map.width_px() - box.size.x - 2.0)
+			ents.draw_rect(box, Color(0.1, 0.11, 0.16, 0.92))
+			ents.draw_rect(box, Color("#f6b73c"), false, 1.0)
+			ents.draw_colored_polygon(PackedVector2Array([spos + Vector2(6, -Art.T + 2), spos + Vector2(12, -Art.T + 2), spos + Vector2(9, -Art.T + 6)]), Color(0.1, 0.11, 0.16, 0.92))
+			ents.draw_string(font, box.position + Vector2(5, 4 + size.y * 0.8), sg.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#f4f1e8"))
 	for r in map.rows:
 		for c in map.cols:
 			if map.kind_at(c, r) == TilemapData.SPRING:
@@ -509,7 +648,10 @@ func _draw_entities() -> void:
 		var k: Vector2i = map.checkpoints[i]
 		var pos := Vector2(k) * Art.T
 		if i == sim.checkpoint:
-			Art.draw_tile(ents, Art.FLAG_A if int(t * 6.0) % 2 == 0 else Art.FLAG_B, pos)
+			var sc2 := 1.0 + flag_pop * 0.6
+			ents.draw_set_transform(pos + Vector2(9, 18), 0.0, Vector2(sc2, sc2))
+			Art.draw_tile(ents, Art.FLAG_A if int(t * 6.0) % 2 == 0 else Art.FLAG_B, Vector2(-9, -18))
+			ents.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			Art.draw_tile(ents, Art.POLE, pos, Color(0.8, 0.8, 0.85, 0.9))
 	if map.goal.x >= 0:
@@ -519,6 +661,62 @@ func _draw_entities() -> void:
 		ents.draw_rect(Rect2(render_pos, Vector2(sim.width, sim.height)), Color(1, 1, 1, 0.9), false, 1.0)
 		if ghost != null and show_ghost:
 			ents.draw_rect(Rect2(ghost_render, Vector2(ghost.width, ghost.height)), Color(0.4, 0.8, 1, 0.7), false, 1.0)
+
+
+## Round translucent touch button with a glyph, drawn into an image (no extra assets).
+func _touch_texture(glyph: String, alpha: float) -> Texture2D:
+	var size := 88
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var c := Vector2(size, size) * 0.5
+	for y in size:
+		for x in size:
+			var d := Vector2(x, y).distance_to(c)
+			if d < size * 0.5 - 1:
+				img.set_pixel(x, y, Color(0.1, 0.12, 0.18, alpha) if d < size * 0.5 - 4 else Color(1, 1, 1, alpha + 0.2))
+	var pts: Array = []
+	match glyph:
+		"<":
+			pts = [Vector2(28, 44), Vector2(56, 26), Vector2(56, 62)]
+		">":
+			pts = [Vector2(60, 44), Vector2(32, 26), Vector2(32, 62)]
+		"^":
+			pts = [Vector2(44, 24), Vector2(24, 58), Vector2(64, 58)]
+	if pts.size() == 3:
+		for y in size:
+			for x in size:
+				if Geometry2D.point_is_inside_triangle(Vector2(x, y), pts[0], pts[1], pts[2]):
+					img.set_pixel(x, y, Color(1, 1, 1, 0.85))
+	else:
+		for y in range(28, 60):
+			for x in [34, 35, 36, 37, 38, 50, 51, 52, 53, 54]:
+				img.set_pixel(x, y, Color(1, 1, 1, 0.85))
+	return ImageTexture.create_from_image(img)
+
+
+func _target_text() -> String:
+	var p: Dictionary = App.progress.get(def.id, {})
+	var parts: PackedStringArray = str(map.meta.get("medals", "")).split(",")
+	var out := ""
+	if parts.size() == 3:
+		out = "gold %s" % App.fmt_time(int(float(parts[0]) * 60.0))
+	if p.has("best_ticks"):
+		out += "   ghost best %s" % App.fmt_time(int(p.best_ticks))
+	return out
+
+
+func _corpse_anim(at: Vector2) -> void:
+	corpse.position = at
+	corpse.offset = Vector2(0, -12)
+	corpse.rotation = 0.0
+	corpse.flip_h = sim.facing < 0
+	corpse.modulate = Color(1, 0.6, 0.6, 1)
+	corpse.visible = true
+	var tw := create_tween()
+	tw.tween_property(corpse, "position:y", at.y - 22.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(corpse, "rotation", PI * sim.facing, 0.55)
+	tw.tween_property(corpse, "position:y", at.y + 70.0, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(corpse, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func() -> void: corpse.visible = false)
 
 
 func _setup_particles() -> void:

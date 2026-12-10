@@ -13,6 +13,7 @@ const PlayerSim = preload("res://sim/player_sim.gd")
 const Replay = preload("res://sim/replay.gd")
 const FrameClock = preload("res://sim/frame_clock.gd")
 const InputBot = preload("res://sim/input_bot.gd")
+const Solver = preload("res://bench/solve_levels.gd")
 
 const LEVELS := ["res://levels/01_gaps.txt", "res://levels/02_pillars.txt", "res://levels/03_mixed.txt"]
 const WINDOWS := [0, 2, 4, 6, 8, 10]
@@ -36,6 +37,8 @@ func _initialize() -> void:
 			_write(abs_out.path_join("exp1_coyote_buffer_seed%d.json" % seed), run_coyote_buffer(seed))
 		if experiment == "all" or experiment == "timestep":
 			_write(abs_out.path_join("exp2_timestep_seed%d.json" % seed), run_timestep(seed))
+		if experiment == "all" or experiment == "levels":
+			_write(abs_out.path_join("exp3_levels_seed%d.json" % seed), run_levels(seed))
 	quit(0)
 
 
@@ -226,6 +229,85 @@ func buffer_cost_table() -> Array:
 			base = apex
 		rows.append({"buffer": b, "apex_px": apex, "apex_loss_px": base - apex})
 	return rows
+
+
+# ---------------------------------------------------------------- experiment 3
+
+## Per-level difficulty: the seeded bot replays each level's solver plan with Gaussian
+## timing error on every jump press (no deaths allowed, no checkpoints). Clear rate per
+## level and per jump; medal thresholds come from the solver's time (see solve_levels.gd).
+func run_levels(seed: int) -> Dictionary:
+	var t0 := Time.get_ticks_msec()
+	var attempts := 20 if quick else 200
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var levels: Array = []
+	var ticks := 0
+	for li in Solver.DEFAULT_LEVELS.size():
+		var map = TilemapData.load_file(Solver.DEFAULT_LEVELS[li])
+		var plan: Array = []
+		for part in str(map.meta.get("demo", "")).split(",", false):
+			var pr := part.split(":")
+			plan.append([int(pr[0]), int(pr[1])])
+		var jump_idx: Array = []
+		for k in plan.size():
+			if plan[k][1] > 0:
+				jump_idx.append(k)
+		var reach := PackedInt32Array()
+		var clear := PackedInt32Array()
+		reach.resize(jump_idx.size())
+		clear.resize(jump_idx.size())
+		reach.fill(0)
+		clear.fill(0)
+		var finished := 0
+		var memo := {}
+		for a in attempts:
+			var p2: Array = []
+			var errs: Array = []
+			for k in plan.size():
+				var e := 0
+				if plan[k][1] > 0:
+					e = clampi(int(round(rng.randfn(0.0, InputBot.SIGMA_MS) * 60.0 / 1000.0)), -InputBot.MAX_ERR_TICKS, InputBot.MAX_ERR_TICKS)
+				errs.append(e)
+				p2.append([plan[k][0] + e, plan[k][1]])
+			var key := str(errs)
+			var r: Dictionary
+			if memo.has(key):
+				r = memo[key]
+			else:
+				r = _attempt_level(map, p2)
+				ticks += r.ticks
+				memo[key] = r
+			if r.finished:
+				finished += 1
+			for j in jump_idx.size():
+				var pt: int = p2[jump_idx[j]][0]
+				var next_t: int = p2[jump_idx[j + 1]][0] if j + 1 < jump_idx.size() else 1 << 30
+				if r.finished or r.end_tick > pt:
+					reach[j] += 1
+					if r.finished or r.end_tick > next_t:
+						clear[j] += 1
+		var jumps: Array = []
+		for j in jump_idx.size():
+			jumps.append({"tick": plan[jump_idx[j]][0], "reached": reach[j], "cleared": clear[j],
+				"clear_rate": float(clear[j]) / reach[j] if reach[j] > 0 else NAN})
+		var par: int = int(map.meta.get("par", "-1"))
+		levels.append({"file": Solver.DEFAULT_LEVELS[li].get_file(), "name": map.name, "theme": str(map.meta.get("theme", "")),
+			"order": li, "attempts": attempts, "clear_rate": float(finished) / attempts, "jumps": jumps,
+			"par_ticks": par, "medal_seconds": Solver.medal_seconds(par) if par > 0 else [], "medal_factors": Solver.MEDAL_FACTORS})
+	var out := _meta("levels", seed, Time.get_ticks_msec() - t0)
+	out.merge({"bot": InputBot.params(), "physics": _physics(), "levels": levels, "counters": {"sim_ticks": ticks}})
+	return out
+
+
+func _attempt_level(map, plan: Array) -> Dictionary:
+	var s := PlayerSim.new(map)
+	s.coyote_ticks = 6
+	s.buffer_ticks = 8
+	s.place_at_cell(map.spawn)
+	while s.tick < 3600 and not s.dead and not s.finished:
+		s.step(Solver.plan_input(plan, s.tick), PlayerSim.TICK)
+	return {"finished": s.finished, "end_tick": s.tick, "ticks": s.tick}
 
 
 # ---------------------------------------------------------------- experiment 2

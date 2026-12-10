@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #f4f1e8; background-color: #1b2a22; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; visibility: hidden;
+  background: linear-gradient(#8fd8ff 0%, #d9f6ff 55%, #6cc28f 55%, #4e9f6f 100%); font-family: 'KenBlocks', monospace; }
+#logo { width: min(590px, 86vw); image-rendering: pixelated; }
+#tag { font-family: ui-monospace, Menlo, monospace; color: #234; margin-top: 8px; font-size: 14px; letter-spacing: 1px; }
+#hero { width: 28px; height: 28px; background: #7bd88f; border: 4px solid #1b2a22; border-radius: 6px; margin: 26px 0 14px; animation: hop 0.6s infinite cubic-bezier(.3,.7,.4,1); }
+@keyframes hop { 0%,100% { transform: translateY(0) scale(1.15,0.85); } 50% { transform: translateY(-26px) scale(0.9,1.1); } }
+#bar { width: min(420px, 70vw); height: 18px; border: 4px solid #1b2a22; background: #2b3a2f; }
+#fill { height: 100%; width: 0%; background: #f6b73c; transition: width 0.15s; }
+#pct { font-family: ui-monospace, Menlo, monospace; font-size: 13px; margin-top: 10px; color: #1b2a22; }
+#status-notice { display: none; background-color: #5b3943; border: 1px solid #9b3943; color: #e0e0e0; font-family: Arial, sans-serif; line-height: 1.3; margin: 1rem 2rem; padding: 1rem; text-align: center; }
+</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="logo" alt="Coyote Time" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAk4AAABOCAYAAADWxpncAAADrElEQVR4nO3dMVLbUBAAUCdDxREoKTkCQ+km5+EcOQ8NZcZHSOkyR3BLJiWgMGv5++vv/vdaGPF3VxI7X/J6twMAAAAAAAAAAAAAAAAAAAAAAGCNb1/98PTy9LZL5vbHry9j+kdc4xBXLjPH1UrV/IhrznP+lDA/l8b+vd1SAABq0zgBAARpnAAAgjROAABBN7tiHh/uPr2odvj9p9uLn9cirlzElUvVuFqpmp+qcUWIfX3sdpwAAII0TgAAQRonAIBe7zjtn4+7Xl5/3nf7WzPHFVlPq+O0MnO9WhHXOKrmR1zjxL78O/dv1xiSuS9WdztOAABBGicAgCCNEwBAkMYJAGDWAZgAwOVmHpLZvXG6XmLfv/Hf2zxxrVtPq+O0Mk+9WhHXyKrmR1xznvOHxHX3qA4AIEjjBAAw0jtOp5en4bcNrxVXqwFizFmvVkPqMl6DGdfcStW6V42r5/1nzXGW3lUabTDsKVFN7TgBAARpnAAAgjROAABBGicAgCADMK/MALFcMtYr45q5XNW6V42rZ+xLx6EdjRMAFDfagOLMPKoDAAjSOAEAZHtUt38+br0EzhiexuWWht19zHXPIXWjXYOtzsPRBv1VrXvVuOjjNtH1bscJACBI4wQAEKRxAgAI0jgBAASVb5xmGZy2dQ7luY1seey53my5qRxbdL1V42LuWgzzqbpsiZuNWmyV622H1I1W93XryTHor2rdq8bFvNd7+R0nAIBWNE4AANke1S0PrTp/y21pCBvn5TmSw9PLU4rHH+TlHMtltHq1utcx5/nzFTtOAABBGicAgCCNEwBAkMYJACDby+GtLH2jstkd55FDYAbudaxhxwkAIEjjBAAQpHECABjpHaePQ8aWniuvH2i2nVZxtbI0zO3jmnrmcP983I1ktHox531jZq3uCZFzQ91zuU10vdtxAgAI0jgBAARpnAAAgjROAAAjN05VB4xF4uode7Zc91zviPXi/9RiTq7TOR0GrulNrqTcD/8pqBGL/X5N2+ZwtPyMth7mvG/MrNU1+Pk46p7dYdDr3aM6AIAgjRMAQK9HdcvDpvJvkVaNq2rsGdc8c+wZ1zyajDnMuOaecY12nFZeB1vPpew4AQAEaZwAAII0TgAAQRonAIAgjRMAQJDGCQAgSOMEABCkcQIACDr7e2AeH+7eKn7fTdW4Rou71fdSqVcf6jUGde+n6v+LVg5F83POOW/HCQAgSOMEABCkcQIACNI4AQAAAAAAwG4LfwEM3wJ0k9/QyQAAAABJRU5ErkJggg==">
+			<div id="tag">a tiny precision platformer</div>
+			<div id="hero"></div>
+			<div id="bar"><div id="fill"></div></div>
+			<div id="pct">loading 0%</div>
+			<progress id="status-progress" style="display:none"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+					const pct = Math.min(100, Math.round(current / total * 100));
+					document.getElementById('fill').style.width = pct + '%';
+					document.getElementById('pct').textContent = 'loading ' + pct + '%';
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>

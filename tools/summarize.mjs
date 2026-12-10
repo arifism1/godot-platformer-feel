@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { bootstrapCI, fmtCI, mdTable, mean } from './stats.mjs';
-import { heatmap, lineChart, groupedBars } from './svgchart.mjs';
+import { heatmap, lineChart, groupedBars, barChart } from './svgchart.mjs';
 
 const args = process.argv.slice(2);
 const arg = (name, def) => (args.includes(name) ? args[args.indexOf(name) + 1] : def);
@@ -21,7 +21,8 @@ const files = existsSync(RAW) ? readdirSync(RAW).filter((f) => f.endsWith('.json
 const load = (prefix) => files.filter((f) => f.startsWith(prefix)).map((f) => JSON.parse(readFileSync(join(RAW, f), 'utf8')));
 const exp1 = load('exp1_').sort((a, b) => a.seed - b.seed);
 const exp2 = load('exp2_').sort((a, b) => a.seed - b.seed);
-if (!exp1.length && !exp2.length) {
+const exp3 = load('exp3_').sort((a, b) => a.seed - b.seed);
+if (!exp1.length && !exp2.length && !exp3.length) {
   console.error(`no raw results in ${RAW}`);
   process.exit(1);
 }
@@ -237,7 +238,48 @@ if (exp2.length) {
   });
 }
 
-const meta = exp1[0] ?? exp2[0];
+// ------------------------------------------------------------ experiment 3
+if (exp3.length) {
+  const tune3 = seedsOf(exp3, TUNING).length ? seedsOf(exp3, TUNING) : exp3;
+  const held3 = seedsOf(exp3, HELD_OUT);
+  const lv = exp3[0].levels;
+  const rate = (runs, i) => runs.map((r) => r.levels[i].clear_rate);
+  const hardest = (runs, i) => runs.map((r) => Math.min(...r.levels[i].jumps.map((j) => j.clear_rate).filter(Number.isFinite)));
+  const sec = (t) => (t / 60).toFixed(2);
+  tables.push({
+    title: `Level difficulty: seeded bot replays each level's solver plan with σ = ${exp3[0].bot.sigma_ms} ms press error, no deaths allowed (${exp3[0].levels[0].attempts} attempts per level per seed)`,
+    columns: ['Level', 'Theme', 'Clear rate, tuning seeds', 'Clear rate, held-out seeds', 'Hardest jump clear rate', 'Solver time (s)', 'Gold / silver / bronze (s)'],
+    rows: lv.map((l, i) => [l.name, l.theme, ciPct(bootstrapCI(rate(tune3, i))), held3.length ? ciPct(bootstrapCI(rate(held3, i))) : 'n/a',
+      ciPct(bootstrapCI(hardest(exp3, i))), sec(l.par_ticks), l.medal_seconds.join(' / ')]),
+  });
+  svg('level_difficulty.svg', 'Level clear rate (difficulty curve)', barChart({
+    title: 'Difficulty curve: bot clear rate per level',
+    subtitle: `All ${exp3.length} seed(s), mean with 95% bootstrap CI; play order top to bottom`,
+    unit: 'clear rate %',
+    bars: lv.map((l, i) => { const c = bootstrapCI(rate(exp3, i)); return { label: l.name, mean: c.mean * 100, lo: c.lo * 100, hi: c.hi * 100 }; }),
+  }));
+  // Order check, tuning seeds only: within each theme (world), after the world's intro level,
+  // clear rate should not increase along the play order.
+  const worlds = [...new Set(lv.map((l) => l.theme))];
+  const checks = worlds.map((w) => {
+    const idx = lv.map((l, i) => i).filter((i) => lv[i].theme === w).slice(1);
+    const m = idx.map((i) => bootstrapCI(rate(tune3, i)).mean);
+    const sorted = [...idx].sort((a, b) => bootstrapCI(rate(tune3, b)).mean - bootstrapCI(rate(tune3, a)).mean);
+    return { w, ok: m.every((v, k) => k === 0 || v <= m[k - 1] + 1e-9), measured: sorted.map((i) => lv[i].name) };
+  });
+  decisions.push({
+    title: 'Level order',
+    choice: 'each world opens with its intro level, then easiest first by measured bot clear rate',
+    evidence: checks.map((c) => `${c.w}, after the intro: measured order ${c.measured.join(' → ')} (tuning seeds); shipped order ${c.ok ? 'matches' : 'differs'}.`).join(' ') + (held3.length ? ' Held-out clear rates are reported alongside.' : ''),
+  });
+  decisions.push({
+    title: 'Medal thresholds',
+    choice: `solver time × ${exp3[0].levels[0].medal_factors.join(' / ')} (gold / silver / bronze), rounded up to 0.5 s`,
+    evidence: lv.map((l) => `${l.name}: solver ${sec(l.par_ticks)} s → ${l.medal_seconds.join(' / ')} s`).join('; ') + '.',
+  });
+}
+
+const meta = exp1[0] ?? exp2[0] ?? exp3[0];
 const summary = {
   project: 'godot-platformer-feel',
   generatedAt: new Date().toISOString(),
@@ -246,7 +288,7 @@ const summary = {
   tables,
   charts,
   decisions,
-  environment: { godot: meta.godot, os: meta.os, cpu: meta.cpu, gitSha: meta.git_sha, quick: [...exp1, ...exp2].some((r) => r.quick) },
+  environment: { godot: meta.godot, os: meta.os, cpu: meta.cpu, gitSha: meta.git_sha, quick: [...exp1, ...exp2, ...exp3].some((r) => r.quick) },
 };
 writeFileSync(join(OUT, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
 const md = tables.map((t) => `### ${t.title}\n\n${mdTable(t.rows.map((r) => Object.fromEntries(t.columns.map((c, i) => [c, r[i]]))), t.columns)}\n`).join('\n');

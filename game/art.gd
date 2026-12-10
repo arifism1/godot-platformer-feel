@@ -28,7 +28,13 @@ const POLE := 131
 const DOOR_TOP := 130
 const DOOR_BOTTOM := 150
 const HEART := 44
-const DECOR := [124, 125, 126, 128, 124, 125]
+const DECOR := [124, 125, 126, 128, 124, 125, 105, 106]
+const DECOR_DESERT := [127, 127, 124, 129, 105]
+const SAND := [40, 41, 42, 43]  # single, left, mid, right
+const CRUMBLE := 6
+const PLANK := [48, 49, 50]
+const SIGN := 86
+const SAW_CHAR := 8
 
 # Character indices in tilemap-characters_packed.png (9 per row)
 const PLAYER := [0, 1]
@@ -51,6 +57,7 @@ static func atlas(tex: Texture2D, r: Rect2) -> AtlasTexture:
 	var a := AtlasTexture.new()
 	a.atlas = tex
 	a.region = r
+	a.filter_clip = true
 	return a
 
 
@@ -60,17 +67,18 @@ static func draw_tile(ci: CanvasItem, i: int, pos: Vector2, mod := Color.WHITE) 
 
 ## Grass on exposed tops, dirt underneath, edge pieces where a side is open.
 static func ground_tile(map, c: int, r: int) -> int:
-	var up: bool = map.is_solid(c, r - 1) and r > 0
-	var l: bool = map.is_solid(c - 1, r)
-	var rt: bool = map.is_solid(c + 1, r)
+	var up: bool = map.kind_at(c, r - 1) == TilemapData.SOLID and r > 0
+	var l: bool = map.kind_at(c - 1, r) == TilemapData.SOLID
+	var rt: bool = map.kind_at(c + 1, r) == TilemapData.SOLID
 	if not up:
+		var top: Array = SAND if map.meta.get("theme", "meadow") == "desert" else [GRASS_SINGLE, GRASS_LEFT, GRASS_MID, GRASS_RIGHT]
 		if not l and not rt:
-			return GRASS_SINGLE
+			return top[0]
 		if not l:
-			return GRASS_LEFT
+			return top[1]
 		if not rt:
-			return GRASS_RIGHT
-		return GRASS_MID
+			return top[3]
+		return top[2]
 	if not l and c > 0:
 		return DIRT_LEFT
 	if not rt and c < map.cols - 1:

@@ -12,6 +12,9 @@ const TICK := 1.0 / 60.0
 const TILE := TilemapData.TILE
 const EPS := 1e-6
 const RESPAWN_TICKS := 36
+const CRUMBLE_DELAY := 24  # ticks a crumbling block holds after you stand on it
+const CRUMBLE_RESPAWN := 150
+const SAW_RADIUS := 7.0
 
 # Tunables. Units: px, px/s, px/s^2. Windows are in 60 Hz ticks.
 var width := 12.0
@@ -61,6 +64,9 @@ var finished := false
 var finish_tick := -1
 var facing := 1
 var land_speed := 0.0  # vertical speed at the last landing (for juice)
+var riding := -1  # index of the moving platform under the feet, -1 if none
+## Crumbling blocks: 0 intact, >0 ticks until it breaks, <0 ticks until it returns.
+var crumble := PackedInt32Array()
 ## Events raised during the last step: "jump", "land", "spring", "gem", "checkpoint",
 ## "death", "respawn", "finish". The renderer turns them into particles and sound.
 var events: Array[String] = []
@@ -71,6 +77,8 @@ func _init(tilemap = null) -> void:
 	if map != null:
 		gem_taken.resize(map.gems.size())
 		gem_taken.fill(0)
+		crumble.resize(map.crumbles.size())
+		crumble.fill(0)
 
 
 ## Place the player standing in a tile cell (feet on the cell's bottom edge).
@@ -93,7 +101,9 @@ func clone():
 			"spring_launch", "deaths", "respawn_timer", "checkpoint", "gems_collected", "finished",
 			"finish_tick", "facing", "land_speed"]:
 		c.set(p, get(p))
+	c.set("riding", riding)
 	c.gem_taken = gem_taken.duplicate()
+	c.crumble = crumble.duplicate()
 	return c
 
 
@@ -110,8 +120,33 @@ func buffer_remaining() -> float:
 	return clampf(1.0 - (time - last_press_time) / (buffer_ticks * TICK), 0.0, 1.0)
 
 
+## Solid test including the dynamic state of crumbling blocks.
+func solid_at(c: int, r: int) -> bool:
+	if not map.is_solid(c, r):
+		return false
+	if map.kind_at(c, r) == TilemapData.CRUMBLE:
+		return crumble[map.crumble_index[Vector2i(c, r)]] >= 0
+	return true
+
+
+func _tick_world() -> void:
+	for i in crumble.size():
+		if crumble[i] > 0:
+			crumble[i] -= 1
+			if crumble[i] == 0:
+				crumble[i] = -CRUMBLE_RESPAWN
+				events.append("crumble")
+		elif crumble[i] < 0:
+			crumble[i] += 1
+			if crumble[i] == 0:
+				var cell: Vector2i = map.crumbles[i]
+				if _overlaps(cell.x * TILE, cell.y * TILE, TILE, TILE):
+					crumble[i] = -1  # wait until the player is out of the way
+
+
 func step(input: int, dt: float) -> void:
 	events.clear()
+	_tick_world()
 	if dead:
 		if auto_respawn and respawn_timer > 0:
 			respawn_timer -= 1
@@ -120,6 +155,10 @@ func step(input: int, dt: float) -> void:
 		tick += 1
 		time += dt
 		return
+	if riding >= 0:
+		var d: Vector2 = map.platform_pos(riding, tick + 1) - map.platform_pos(riding, tick)
+		_move_x(d.x)
+		y += d.y
 	var held := (input & JUMP) != 0
 	var pressed := held and not jump_held
 	jump_held = held
@@ -169,6 +208,7 @@ func step(input: int, dt: float) -> void:
 	var was_on_floor := on_floor
 	_move_x(vx * dt)
 	_move_y(vy * dt)
+	_land_on_platforms()
 	if on_floor and not was_on_floor:
 		landings += 1
 		land_speed = vy_before
@@ -184,9 +224,47 @@ func _overlaps(rx: float, ry: float, rw: float, rh: float) -> bool:
 	return x < rx + rw and x + width > rx and y < ry + rh and y + height > ry
 
 
+## One-way moving platforms: land on the top surface while falling; ride them after.
+func _land_on_platforms() -> void:
+	var feet := y + height
+	var was := riding
+	riding = -1
+	if vy < 0.0 or map.platforms.is_empty():
+		return
+	for i in map.platforms.size():
+		var p: Dictionary = map.platforms[i]
+		var pos: Vector2 = map.platform_pos(i, tick + 1)
+		if x + width <= pos.x or x >= pos.x + p.width * TILE:
+			continue
+		var prev_feet := feet - vy * TICK - 0.01
+		if i == was:
+			prev_feet = minf(prev_feet, pos.y)
+		if prev_feet <= pos.y + 0.01 and feet >= pos.y:
+			y = pos.y - height
+			vy = 0.0
+			on_floor = true
+			riding = i
+			return
+
+
 func _touch_entities() -> void:
 	if dead:
 		return
+	for i in map.saws.size():
+		var sc: Vector2 = map.saw_center(i, tick + 1)
+		var nx := clampf(sc.x, x, x + width)
+		var ny := clampf(sc.y, y, y + height)
+		if Vector2(nx, ny).distance_squared_to(sc) < SAW_RADIUS * SAW_RADIUS:
+			_die()
+			return
+	if on_floor and riding < 0:
+		var r := int(floor((y + height + 1.0) / TILE))
+		for c in range(int(floor(x / TILE)), int(ceil((x + width) / TILE))):
+			if map.kind_at(c, r) == TilemapData.CRUMBLE:
+				var idx: int = map.crumble_index[Vector2i(c, r)]
+				if crumble[idx] == 0:
+					crumble[idx] = CRUMBLE_DELAY
+					events.append("crumble_start")
 	# Spikes: only the lower part of the tile hurts.
 	var cc := _cols_overlapping()
 	var rr := _rows_overlapping()
@@ -226,6 +304,7 @@ func _die() -> void:
 
 func _respawn() -> void:
 	place_at_cell(map.checkpoints[checkpoint] if checkpoint >= 0 else map.spawn)
+	riding = -1
 	jumped_since_floor = false
 	last_press_time = -1e9
 	last_floor_time = -1e9
@@ -249,14 +328,14 @@ func _move_x(dx: float) -> void:
 	if dx > 0.0:
 		var c := int(ceil((x + width) / TILE)) - 1
 		for r in range(rr.x, rr.y + 1):
-			if map.is_solid(c, r):
+			if solid_at(c, r):
 				x = c * TILE - width
 				vx = 0.0
 				return
 	else:
 		var c := int(floor(x / TILE))
 		for r in range(rr.x, rr.y + 1):
-			if map.is_solid(c, r):
+			if solid_at(c, r):
 				x = (c + 1) * TILE
 				vx = 0.0
 				return
@@ -271,7 +350,7 @@ func _move_y(dy: float) -> void:
 	if dy > 0.0:
 		var r := int(ceil((y + height) / TILE)) - 1
 		for c in range(cc.x, cc.y + 1):
-			if map.is_solid(c, r):
+			if solid_at(c, r):
 				y = r * TILE - height
 				if map.kind_at(c, r) == TilemapData.SPRING:
 					vy = -spring_speed
@@ -285,7 +364,7 @@ func _move_y(dy: float) -> void:
 	else:
 		var r := int(floor(y / TILE))
 		for c in range(cc.x, cc.y + 1):
-			if map.is_solid(c, r):
+			if solid_at(c, r):
 				y = (r + 1) * TILE
 				vy = 0.0
 				return

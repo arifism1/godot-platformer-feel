@@ -5,11 +5,19 @@ extends Node
 const Sfx = preload("res://game/sfx.gd")
 
 const SAVE_PATH := "user://save.cfg"
+## Play order: each world opens with its intro level, then follows the measured
+## difficulty curve (bot clear rate, bench/bench.gd experiment 3), easiest first.
 const LEVELS := [
 	{"id": "1-1", "name": "First Steps", "file": "res://levels/w1-1.txt", "world": 1},
-	{"id": "1-2", "name": "Mind the Gap", "file": "res://levels/w1-2.txt", "world": 1},
-	{"id": "1-3", "name": "Spring Loaded", "file": "res://levels/w1-3.txt", "world": 1},
+	{"id": "1-2", "name": "Spring Loaded", "file": "res://levels/w1-2.txt", "world": 1},
+	{"id": "1-3", "name": "Crumble Path", "file": "res://levels/w1-3.txt", "world": 1},
+	{"id": "1-4", "name": "Mind the Gap", "file": "res://levels/w1-4.txt", "world": 1},
+	{"id": "2-1", "name": "Sky Climb", "file": "res://levels/w2-1.txt", "world": 2},
+	{"id": "2-2", "name": "Moving Day", "file": "res://levels/w2-2.txt", "world": 2},
+	{"id": "2-3", "name": "Saw Mill", "file": "res://levels/w2-3.txt", "world": 2},
+	{"id": "2-4", "name": "The Gauntlet", "file": "res://levels/w2-4.txt", "world": 2},
 ]
+const WORLDS := {1: "MEADOW", 2: "DESERT"}
 const MEDALS := ["gold", "silver", "bronze"]
 const C_BG := Color("#1b1f2b")
 const C_PANEL := Color("#262b3a")
@@ -24,6 +32,7 @@ var current_level := 0
 var frames := 0
 var scene_name := ""
 var level_complete := false
+var attract := false  # trailer mode: plays every level with its solver plan, no menus
 var font_ui: FontFile
 var font_logo: FontFile
 var theme := Theme.new()
@@ -31,6 +40,10 @@ var _fade: ColorRect
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sounds := {}
 var _audio_started := false
+var _music_players: Array[AudioStreamPlayer] = []
+var _music_active := 0
+var _music_name := ""
+var _music_pending := ""
 var _shot_path := ""  # dev: --shot <png> [--scene play --level 0 --frames 120 --complete]
 var _shot_frames := 120
 
@@ -67,7 +80,15 @@ func _ready() -> void:
 			settings.overlay = true
 		if args.has("--scene"):
 			call_deferred("goto", "res://game/%s.tscn" % args[args.find("--scene") + 1])
-	if loc_hash == "#complete":
+	if loc_hash == "#attract" or OS.get_cmdline_user_args().has("--attract"):
+		attract = true
+		current_level = 0
+		call_deferred("goto", "res://game/play.tscn")
+	elif loc_hash.begins_with("#demo="):  # review/trailer: autoplay one level's solver plan
+		current_level = clampi(int(loc_hash.substr(6)), 0, LEVELS.size() - 1)
+		set_meta("debug_complete", true)
+		call_deferred("goto", "res://game/play.tscn")
+	elif loc_hash == "#complete":
 		current_level = 0
 		set_meta("debug_complete", true)
 		call_deferred("goto", "res://game/play.tscn")
@@ -91,6 +112,10 @@ func _process(_delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not _audio_started and (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton or event is InputEventScreenTouch):
 		_audio_started = true  # web audio may only start after a user gesture
+		if _music_pending != "":
+			var m := _music_pending
+			_music_pending = ""
+			play_music(m)
 	if event.is_action_pressed("mute"):
 		settings.master = 0.0 if settings.master > 0.0 else 0.8
 		apply_settings()
@@ -238,6 +263,32 @@ func _setup_audio() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_sfx_players.append(p)
+	for i in 2:
+		var mp := AudioStreamPlayer.new()
+		mp.bus = "Music"
+		mp.volume_db = -40.0
+		add_child(mp)
+		_music_players.append(mp)
+
+
+## Crossfades to a music loop ("title", "meadow", "desert"); waits for the first input on the web.
+func play_music(song: String) -> void:
+	if song == _music_name:
+		return
+	if not _audio_started:
+		_music_pending = song
+		return
+	_music_name = song
+	var old := _music_players[_music_active]
+	_music_active = 1 - _music_active
+	var nu := _music_players[_music_active]
+	nu.stream = load("res://assets/music/%s.res" % song)
+	nu.volume_db = -40.0
+	nu.play()
+	var tw := create_tween()
+	tw.tween_property(nu, "volume_db", -6.0, 0.9)
+	tw.parallel().tween_property(old, "volume_db", -40.0, 0.9)
+	tw.tween_callback(old.stop)
 
 
 func play(sound: String, pitch := 1.0) -> void:

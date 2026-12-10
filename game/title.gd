@@ -17,6 +17,7 @@ var hero_vy := 0.0
 
 func _ready() -> void:
 	App.scene_name = "title"
+	App.play_music("title")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	strip.draw.connect(_draw_strip)
