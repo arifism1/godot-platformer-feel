@@ -32,3 +32,13 @@ for (const [name, level, wait] of [['world1-vertical', 1, 2600], ['world2-desert
     await page.screenshot({ path: `${DIR}/${PREFIX}-${name}.png` });
   });
 }
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 960, height: 540 } });
+  test('touch controls on a phone-sized screen', async ({ page }) => {
+    await page.goto('/#demo=0');
+    await page.waitForFunction(() => (window as any).__game?.scene === 'play', null, { timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${DIR}/${PREFIX}-touch.png` });
+  });
+});
