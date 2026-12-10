@@ -14,9 +14,23 @@ static func label(text: String, size := 16, color := Color("#f4f1e8"), font: Fon
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 	l.add_theme_constant_override("shadow_offset_x", 2)
 	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_color_override("font_outline_color", Color(0.06, 0.07, 0.11, 1))
+	l.add_theme_constant_override("outline_size", 6 if size >= 20 else 4)
 	l.add_theme_font_override("font", font if font else app().font_ui)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
+
+
+## Small dark pill behind HUD text so it reads over bright skies and clouds.
+static func pill(alpha := 0.55) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.07, 0.11, alpha)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	return sb
 
 
 static func button(text: String, cb: Callable, min_w := 240) -> Button:
@@ -103,6 +117,41 @@ static func credits_panel(parent: Node, on_close: Callable) -> Control:
 	]:
 		var l := label(line, 14)
 		box.add_child(l)
+	var back := button("Back", func() -> void:
+		root.queue_free()
+		on_close.call())
+	box.add_child(back)
+	back.call_deferred("grab_focus")
+	return root
+
+
+## How to play: controls and one line per mechanic, each with its sprite.
+static func how_to_panel(parent: Node, on_close: Callable) -> Control:
+	var art = load("res://game/art.gd")
+	var box := centered_panel(parent, "HOW TO PLAY")
+	var root: Control = box.get_parent().get_parent()
+	for line in ["Move: arrows, A/D, left stick or the touch arrows", "Jump: Space, Z or W, gamepad A, touch jump (hold to go higher)",
+			"Restart R   Pause Esc/P   Ghost G   Engineering overlay F1"]:
+		var l := label(line, 13)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		box.add_child(l)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	box.add_child(grid)
+	for item in [[art.GEM, "Gems: collect them all for a perfect run"], [art.SPIKES, "Spikes and saws: one touch and you respawn"],
+			[art.FLAG_A, "Flags: checkpoints, you respawn at the last one"], [art.SPRING_UP, "Springs: land on them to launch high"],
+			[art.CRUMBLE, "Cracked blocks: they fall soon after you step on them"], [art.PLANK[1], "Planks: moving platforms, wait for them"],
+			[art.DOOR_BOTTOM, "Door: the exit. Beat the gold time for a medal"]]:
+		var tr := TextureRect.new()
+		tr.texture = art.atlas(art.TILES, art.tile_rect(item[0]))
+		tr.custom_minimum_size = Vector2(28, 28)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		grid.add_child(tr)
+		var l2 := label(item[1], 13)
+		l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		grid.add_child(l2)
 	var back := button("Back", func() -> void:
 		root.queue_free()
 		on_close.call())

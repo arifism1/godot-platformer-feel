@@ -46,6 +46,15 @@ var gems_seen := PackedByteArray()
 var spring_anim := {}
 var flag_pop := 0.0
 var touch_buttons: Array[TouchScreenButton] = []
+var flash := ColorRect.new()
+var sparks := CPUParticles2D.new()
+var gem_combo := 0
+var last_gem_t := -10.0
+var was_riding := -1
+var crumble_prev := PackedInt32Array()
+var speed_done := false
+var finish_hash := ""
+var qa_logged := false
 var debug_autorun := false  # review screenshots only: walk right into the exit
 
 var tiles := Node2D.new()
@@ -114,7 +123,7 @@ func _ready() -> void:
 	_build_hud()
 	start_run()
 	camera.reset_smoothing()
-	if App.has_meta("debug_complete") or App.attract:  # review shots and trailer: play the solver plan
+	if App.has_meta("debug_complete") or App.attract or App.speedrun.get("demo", false):  # review shots and trailer: play the solver plan
 		App.remove_meta("debug_complete")
 		debug_autorun = true
 	_toast("%s  %s" % [def.id, str(def.name).to_upper()], 2.0)
@@ -214,14 +223,46 @@ func _simulate(delta: float) -> void:
 			ghost.step(ghost_rec.inputs[ghost.tick], PlayerSim.TICK)
 		for e in sim.events:
 			_on_event(e)
+		if sim.riding >= 0 and was_riding < 0:
+			App.play("whirr")
+		was_riding = sim.riding
+		crumble_prev = sim.crumble.duplicate()
 		if hitstop > 0:
 			break
 	if sim.finished and not complete_shown:
 		finish_timer += delta
-		if App.attract:
+		if App.speedrun.active and not App.attract:
+			if finish_timer > 0.8 and not speed_done:
+				speed_done = true
+				complete_shown = true
+				var medal: String = App.medal_for(sim.finish_tick, map.meta)
+				App.record_result(level_index, sim.finish_tick, sim.deaths, sim.gems_collected, medal, recording.inputs.slice(0, sim.finish_tick + 1))
+				App.speedrun.splits.append(sim.finish_tick)
+				App.speedrun.deaths += sim.deaths
+				App.speedrun.gems += sim.gems_collected
+				if level_index + 1 >= App.LEVELS.size():
+					App.finish_speedrun()
+					App.ending_from_speedrun = true
+					App.goto("res://game/ending.tscn")
+				else:
+					App.current_level = level_index + 1
+					App.goto("res://game/play.tscn")
+		elif App.attract:
+			if App.qa and not qa_logged:
+				qa_logged = true
+				App.qa_results.append("%s finish_tick=%d deaths=%d gems=%d hash=%s" % [def.id, sim.finish_tick, sim.deaths, sim.gems_collected, finish_hash])
+				if level_index + 1 >= App.LEVELS.size():
+					for line in App.qa_results:
+						print("QA ", line)
+					get_tree().quit(0)
+					return
 			if finish_timer > 1.6:
 				complete_shown = true
-				App.current_level = (level_index + 1) % App.LEVELS.size()
+				if App.qa:
+					App.current_level = (level_index + 1) % App.LEVELS.size()
+				else:
+					App.attract_step += 1
+					App.current_level = App.ATTRACT_ORDER[App.attract_step % App.ATTRACT_ORDER.size()]
 				App.goto("res://game/play.tscn")
 		elif finish_timer > 0.7:
 			_show_complete()
@@ -268,8 +309,21 @@ func _present(delta: float) -> void:
 	backdrop.cam = camera.get_screen_center_position()
 	overlay.visible = App.settings.overlay and not paused and not complete_shown
 	flag_pop = maxf(0.0, flag_pop - delta * 3.0)
+	# Sparks from the nearest saw that is on screen.
+	var near_i := -1
+	var near_d := 260.0
+	for i in map.saws.size():
+		var d: float = map.saw_center(i, sim.tick).distance_to(render_pos)
+		if d < near_d:
+			near_d = d
+			near_i = i
+	sparks.emitting = near_i >= 0
+	if near_i >= 0:
+		sparks.position = map.saw_center(near_i, sim.tick) + Vector2(0, 8)
 	ents.queue_redraw()
 	var ticks: int = sim.finish_tick if sim.finished else sim.tick
+	if App.speedrun.active:
+		ticks += App.speedrun_total()
 	lbl_time.text = App.fmt_time(ticks)
 	lbl_gems.text = "%d/%d" % [sim.gems_collected, map.gems.size()]
 	lbl_deaths.text = "x%d" % sim.deaths
@@ -308,11 +362,16 @@ func _on_event(e: String) -> void:
 					var g: Vector2i = map.gems[i]
 					_emit(sparkle, Vector2(g) * Art.T + Vector2(9, 9))
 					_popup("+1", Vector2(g) * Art.T + Vector2(9, 0), Color("#7fe3ff"))
-			App.play("gem", 1.0 + 0.06 * sim.gems_collected)
+			gem_combo = gem_combo + 1 if t - last_gem_t < 1.5 else 0
+			last_gem_t = t
+			App.play("gem", 1.0 + 0.09 * mini(gem_combo, 8))
 		"crumble_start":
 			App.play("land", 0.6)
 		"crumble":
-			App.play("land", 0.5)
+			App.play("crumble")
+			for ci in sim.crumble.size():
+				if sim.crumble[ci] < 0 and (crumble_prev.size() <= ci or crumble_prev[ci] >= 0):
+					_emit(dust, Vector2(map.crumbles[ci]) * Art.T + Vector2(9, 9))
 		"checkpoint":
 			App.play("checkpoint")
 			var kc: Vector2i = map.checkpoints[sim.checkpoint]
@@ -324,13 +383,16 @@ func _on_event(e: String) -> void:
 			_corpse_anim(Vector2(sim.x + sim.width * 0.5, sim.y + sim.height))
 			_emit(burst, Vector2(sim.x + sim.width * 0.5, sim.y + sim.height * 0.5))
 			shake = 7.0
-			hitstop = 5
+			hitstop = 6
+			flash.color.a = 0.45
+			create_tween().tween_property(flash, "color:a", 0.0, 0.3)
 		"respawn":
 			App.play("respawn")
 			_emit(sparkle, Vector2(sim.x + sim.width * 0.5, sim.y + sim.height * 0.5))
 			squash = Vector2(0.4, 1.6)
 			camera.reset_smoothing()
 		"finish":
+			finish_hash = sim.state_hash()
 			App.play("finish")
 			squash = Vector2(1.3, 0.8)
 			_emit(sparkle, feet)
@@ -351,6 +413,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_retry()
 		return
 	elif event.is_action_pressed("restart"):
+		if App.speedrun.active:
+			App.speedrun.wasted += sim.tick  # restarts still cost time in a speedrun
 		start_run()
 		camera.reset_smoothing()
 	elif event.is_action_pressed("overlay"):
@@ -362,7 +426,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		if not paused and not complete_shown and not debug_autorun and not App.attract and is_inside_tree():
+		if not paused and not complete_shown and not debug_autorun and is_inside_tree():
 			_pause()
 
 
@@ -384,8 +448,12 @@ func _pause() -> void:
 		UI.settings_panel(hud, func() -> void:
 			menu_root.visible = true
 			box.get_child(3).grab_focus())))
-	box.add_child(UI.button("Level select", func() -> void: App.goto("res://game/level_select.tscn")))
-	box.add_child(UI.button("Title screen", func() -> void: App.goto("res://game/title.tscn")))
+	box.add_child(UI.button("World map", func() -> void:
+		App.speedrun.active = false
+		App.goto("res://game/level_select.tscn")))
+	box.add_child(UI.button("Quit run" if App.speedrun.active else "Title screen", func() -> void:
+		App.speedrun.active = false
+		App.goto("res://game/title.tscn")))
 	box.get_child(1).call_deferred("grab_focus")
 
 
@@ -426,9 +494,14 @@ func _show_complete() -> void:
 			App.current_level = level_index + 1
 			App.goto("res://game/play.tscn"))
 		box.add_child(first)
+	else:
+		first = UI.button("Finish!", func() -> void:
+			App.ending_from_speedrun = false
+			App.goto("res://game/ending.tscn"))
+		box.add_child(first)
 	var retry := UI.button("Retry  (R)", _retry)
 	box.add_child(retry)
-	box.add_child(UI.button("Level select", func() -> void: App.goto("res://game/level_select.tscn")))
+	box.add_child(UI.button("World map", func() -> void: App.goto("res://game/level_select.tscn")))
 	(first if first else retry).call_deferred("grab_focus")
 	var panel: Control = box.get_parent()
 	panel.pivot_offset = panel.size * 0.5
@@ -473,7 +546,10 @@ func _build_hud() -> void:
 	lbl_time = UI.label("0:00.00", 24, Color("#f6b73c"))
 	mid.add_child(lbl_time)
 	lbl_target = UI.label("", 12, Color("#ffffff"))
-	mid.add_child(lbl_target)
+	var tc := CenterContainer.new()
+	mid.add_child(tc)
+	lbl_target.add_theme_stylebox_override("normal", UI.pill())
+	tc.add_child(lbl_target)
 	var right := HBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.alignment = BoxContainer.ALIGNMENT_END
@@ -490,7 +566,7 @@ func _build_hud() -> void:
 	right.add_child(lbl_deaths)
 	toast = UI.label("", 14)
 	var tb := StyleBoxFlat.new()
-	tb.bg_color = Color(0.1, 0.11, 0.16, 0.88)
+	tb.bg_color = Color(0.08, 0.09, 0.13, 0.95)
 	tb.border_color = Color("#f6b73c")
 	tb.set_border_width_all(2)
 	tb.content_margin_left = 14
@@ -503,6 +579,12 @@ func _build_hud() -> void:
 	toast.offset_top = 64
 	toast.modulate.a = 0.0
 	hud.add_child(toast)
+	flash.color = Color(1, 1, 1, 0)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.add_child(flash)
+	if App.speedrun.active:
+		lbl_level.text = "SPEEDRUN %d/%d  %s" % [level_index + 1, App.LEVELS.size(), str(def.name).to_upper()]
 	overlay.game = self
 	hud_layer.add_child(overlay)
 	if DisplayServer.is_touchscreen_available() and not App.attract:
@@ -530,9 +612,12 @@ func _toast(text: String, seconds: float) -> void:
 		return
 	toast.text = text
 	var tw := create_tween()
-	tw.tween_property(toast, "modulate:a", 1.0, 0.2)
+	toast.scale = Vector2(0.8, 0.8)
+	toast.pivot_offset = toast.size * 0.5
+	tw.tween_property(toast, "modulate:a", 1.0, 0.12)
+	tw.parallel().tween_property(toast, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(seconds)
-	tw.tween_property(toast, "modulate:a", 0.0, 0.5)
+	tw.tween_property(toast, "modulate:a", 0.0, 0.25)
 
 
 func _popup(text: String, world_pos: Vector2, color: Color) -> void:
@@ -694,6 +779,9 @@ func _touch_texture(glyph: String, alpha: float) -> Texture2D:
 
 
 func _target_text() -> String:
+	if App.speedrun.active:
+		var sb: Dictionary = App.progress.get("speedrun", {})
+		return "best run %s" % App.fmt_time(int(sb.best_total)) if sb.has("best_total") else "first run"
 	var p: Dictionary = App.progress.get(def.id, {})
 	var parts: PackedStringArray = str(map.meta.get("medals", "")).split(",")
 	var out := ""
@@ -741,6 +829,18 @@ func _setup_particles() -> void:
 		p.color_ramp = ramp
 		add_child(p)
 	burst.color = Color("#ff5d5d")
+	sparks.amount = 16
+	sparks.lifetime = 0.35
+	sparks.direction = Vector2(0, -1)
+	sparks.spread = 70.0
+	sparks.initial_velocity_min = 50.0
+	sparks.initial_velocity_max = 110.0
+	sparks.gravity = Vector2(0, 400)
+	sparks.scale_amount_min = 1.0
+	sparks.scale_amount_max = 1.5
+	sparks.color = Color("#ffd27a")
+	sparks.emitting = false
+	add_child(sparks)
 
 
 func _emit(p: CPUParticles2D, pos: Vector2) -> void:

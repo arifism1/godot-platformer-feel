@@ -28,6 +28,9 @@ jobs:
         run: |
           timeout 300 "$GODOT" --headless --path . -s res://bench/solve_levels.gd 2>&1 | tee solve-output.txt
           test "$(grep -c 'solved=true' solve-output.txt)" -eq 8
+      - name: Every level plays to the exit in the real game scene, identically at 30/60/144 fps
+        shell: bash
+        run: GODOT="timeout 300 $GODOT" npm run qa
       - name: Quick benchmark smoke
         shell: bash
         run: |

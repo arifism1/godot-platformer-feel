@@ -53,6 +53,9 @@ func _ready() -> void:
 	center.add_child(menu)
 	var has_progress: bool = not App.progress.is_empty()
 	menu.add_child(UI.button("Continue" if has_progress else "Play", _play))
+	if App.speedrun_unlocked():
+		menu.add_child(UI.button("Speedrun", func() -> void: App.start_speedrun()))
+	menu.add_child(UI.button("How to play", _how_to))
 	menu.add_child(UI.button("Settings", _settings))
 	menu.add_child(UI.button("Credits", _credits))
 	var hint := UI.label("Enter to start  ·  F11 fullscreen  ·  M mute", 12, Color("#2b3a2f"))
@@ -96,11 +99,18 @@ func _settings() -> void:
 	menu.visible = false
 	UI.settings_panel(self, func() -> void:
 		menu.visible = true
-		menu.get_child(1).grab_focus())
+		menu.get_child(0).grab_focus())
 
 
 func _credits() -> void:
 	menu.visible = false
 	UI.credits_panel(self, func() -> void:
 		menu.visible = true
-		menu.get_child(2).grab_focus())
+		menu.get_child(0).grab_focus())
+
+
+func _how_to() -> void:
+	menu.visible = false
+	UI.how_to_panel(self, func() -> void:
+		menu.visible = true
+		menu.get_child(0).grab_focus())

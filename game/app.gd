@@ -33,6 +33,14 @@ var frames := 0
 var scene_name := ""
 var level_complete := false
 var attract := false  # trailer mode: plays every level with its solver plan, no menus
+## Speedrun: all 8 levels back to back; in-game time is the sum of sim ticks (restarts count).
+var speedrun := {"active": false, "splits": [], "deaths": 0, "gems": 0, "wasted": 0}
+var ending_from_speedrun := false
+## Trailer order: open on the desert saws, then the finale, then the rest.
+const ATTRACT_ORDER := [6, 7, 1, 4, 5, 2, 3, 0]
+var attract_step := 0
+var qa := false  # --qa: play every level's solver plan back to back, print results, quit
+var qa_results: Array = []
 var font_ui: FontFile
 var font_logo: FontFile
 var theme := Theme.new()
@@ -46,6 +54,7 @@ var _music_name := ""
 var _music_pending := ""
 var _shot_path := ""  # dev: --shot <png> [--scene play --level 0 --frames 120 --complete]
 var _shot_frames := 120
+var _shot_scene_frames := 0
 
 
 func _ready() -> void:
@@ -80,9 +89,17 @@ func _ready() -> void:
 			settings.overlay = true
 		if args.has("--scene"):
 			call_deferred("goto", "res://game/%s.tscn" % args[args.find("--scene") + 1])
-	if loc_hash == "#attract" or OS.get_cmdline_user_args().has("--attract"):
+	if OS.get_cmdline_user_args().has("--speedrun-demo") or loc_hash == "#speedrun-demo":
+		start_speedrun()
+		speedrun["demo"] = true  # the solver plays all 8 levels; ends on the real speedrun ending
+	elif OS.get_cmdline_user_args().has("--qa"):
+		qa = true
 		attract = true
 		current_level = 0
+		call_deferred("goto", "res://game/play.tscn")
+	elif loc_hash == "#attract" or OS.get_cmdline_user_args().has("--attract"):
+		attract = true
+		current_level = ATTRACT_ORDER[0]
 		call_deferred("goto", "res://game/play.tscn")
 	elif loc_hash.begins_with("#demo="):  # review/trailer: autoplay one level's solver plan
 		current_level = clampi(int(loc_hash.substr(6)), 0, LEVELS.size() - 1)
@@ -96,6 +113,15 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	frames += 1
+	var uargs := OS.get_cmdline_user_args()
+	if _shot_path != "" and uargs.has("--shot-scene"):
+		if scene_name == uargs[uargs.find("--shot-scene") + 1]:
+			_shot_scene_frames += 1
+			if _shot_scene_frames == _shot_frames:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(_shot_path)
+				get_tree().quit()
+		return
 	if _shot_path != "" and frames == _shot_frames - 30 and OS.get_cmdline_user_args().has("--press"):
 		var ev := InputEventAction.new()
 		ev.action = OS.get_cmdline_user_args()[OS.get_cmdline_user_args().find("--press") + 1]
@@ -139,12 +165,54 @@ func goto(path: String) -> void:
 	tw2.tween_property(_fade, "color:a", 0.0, 0.25)
 
 
+func start_speedrun() -> void:
+	speedrun = {"active": true, "splits": [], "deaths": 0, "gems": 0, "wasted": 0}
+	current_level = 0
+	goto("res://game/play.tscn")
+
+
+func speedrun_unlocked() -> bool:
+	return progress.has(LEVELS[LEVELS.size() - 1].id)
+
+
+func speedrun_total() -> int:
+	var tot: int = speedrun.wasted
+	for v in speedrun.splits:
+		tot += int(v)
+	return tot
+
+
+## Ends a speedrun; returns true if it beat the saved best. Stores best total and its splits.
+func finish_speedrun() -> bool:
+	speedrun.active = false
+	var total := speedrun_total()
+	var best: Dictionary = progress.get("speedrun", {})
+	var is_best := not best.has("best_total") or total < int(best.best_total)
+	if is_best:
+		progress["speedrun"] = {"best_total": total, "best_splits": speedrun.splits.duplicate()}
+		save()
+	return is_best
+
+
 func level_def(i: int) -> Dictionary:
 	return LEVELS[clampi(i, 0, LEVELS.size() - 1)]
 
 
 func is_unlocked(i: int) -> bool:
 	return i == 0 or progress.has(LEVELS[i - 1].id)
+
+
+## Totals over all levels from saved progress (best runs): ticks, deaths, gems, gems available.
+func totals() -> Dictionary:
+	var out := {"ticks": 0, "deaths": 0, "gems": 0, "cleared": 0}
+	for d in LEVELS:
+		var p: Dictionary = progress.get(d.id, {})
+		if p.has("best_ticks"):
+			out.ticks += int(p.best_ticks)
+			out.deaths += int(p.get("deaths", 0))
+			out.gems += int(p.get("gems", 0))
+			out.cleared += 1
+	return out
 
 
 ## Medal thresholds in ticks for a level, from its metadata line "; medals: gold,silver,bronze" (seconds).

@@ -10,7 +10,8 @@
     "bench:quick": "${GODOT:-godot} --headless --path . -s res://bench/bench.gd -- --out build/quick-raw --seeds 1 --quick && node tools/summarize.mjs --raw build/quick-raw --out build/quick-results",
     "summarize": "node tools/summarize.mjs",
     "export:web": "mkdir -p build/web && touch build/.gdignore && ${GODOT:-godot} --headless --path . --import && ${GODOT:-godot} --headless --path . --export-release Web build/web/index.html",
-    "smoke": "playwright test"
+    "smoke": "playwright test",
+    "qa": "mkdir -p build && for f in 30 60 144; do ${GODOT:-godot} --headless --path . --fixed-fps $f --quit-after 40000 -- --qa 2>&1 | grep '^QA' > build/qa_$f.txt; done && test $(wc -l < build/qa_60.txt) -eq 8 && cmp build/qa_30.txt build/qa_60.txt && cmp build/qa_60.txt build/qa_144.txt && cat build/qa_60.txt"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
