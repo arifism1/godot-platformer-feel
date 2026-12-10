@@ -159,7 +159,7 @@ if (exp1.length) {
       held.length
         ? `Held-out seeds: ${ciPct(chosen.held)} vs held-out best ${ciPct(heldBest.held)} (coyote ${heldBest.c} / buffer ${heldBest.b}); ${agree ? 'the held-out seeds agree' : 'the held-out seeds do not agree'}.`
         : 'Held-out seeds not run yet.',
-      `Cost: +${reachOf(chosen.c).toFixed(1)} px of ledge reach (vs +${reachOf(W.at(-1)).toFixed(1)} px at ${W.at(-1)} ticks), ${lossOf(chosen.b).toFixed(1)} px lower buffered apex (vs ${lossOf(W.at(-1)).toFixed(1)} px).`,
+      `Cost: +${reachOf(chosen.c).toFixed(1)} px of ledge reach${chosen.c < W.at(-1) ? ` (vs +${reachOf(W.at(-1)).toFixed(1)} px at ${W.at(-1)} ticks)` : ''}, ${lossOf(chosen.b).toFixed(1)} px lower apex for a buffered press${chosen.b < W.at(-1) ? ` (vs ${lossOf(W.at(-1)).toFixed(1)} px at ${W.at(-1)} ticks)` : ''}.`,
     ].join(' '),
   });
 }
