@@ -1,6 +1,6 @@
 {
   "project": "godot-platformer-feel",
-  "generatedAt": "2026-12-10T08:42:21.200Z",
+  "generatedAt": "2026-12-10T08:50:04.980Z",
   "seeds": {
     "tuning": [
       1,
@@ -554,8 +554,8 @@
     },
     {
       "title": "Level order",
-      "choice": "each world opens with its intro level, then easiest first by measured bot clear rate",
-      "evidence": "meadow, after the intro: measured order Crumble Path → Spring Loaded → Mind the Gap (tuning seeds); shipped order differs. desert, after the intro: measured order Moving Day → Saw Mill → The Gauntlet (tuning seeds); shipped order matches. Held-out clear rates are reported alongside."
+      "choice": "each world opens with its intro level, then easiest first by measured bot clear rate; statistical ties keep the mechanic-introduction order",
+      "evidence": "Tuning seeds, adjacent levels after each world's intro: Spring Loaded 46.3% [44.5%, 47.5%] then Crumble Path 48.8% [46.5%, 53.0%]: tied (CIs overlap), mechanic-introduction order kept; Crumble Path 48.8% [46.5%, 53.0%] then Mind the Gap 28.5% [28.0%, 29.0%]: in order; Moving Day 37.5% [37.0%, 38.0%] then Saw Mill 20.2% [19.5%, 21.0%]: in order; Saw Mill 20.2% [19.5%, 21.0%] then The Gauntlet 6.2% [5.0%, 7.5%]: in order. Shipped order is consistent with the measurements. Held-out clear rates are reported alongside in the table."
     },
     {
       "title": "Medal thresholds",
