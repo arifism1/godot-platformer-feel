@@ -305,7 +305,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		if not paused and not complete_shown and is_inside_tree():
+		if not paused and not complete_shown and not debug_autorun and is_inside_tree():
 			_pause()
 
 
