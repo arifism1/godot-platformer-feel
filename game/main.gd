@@ -15,7 +15,7 @@ const InputBot = preload("res://sim/input_bot.gd")
 const LEVELS := ["res://levels/01_gaps.txt", "res://levels/02_pillars.txt", "res://levels/03_mixed.txt"]
 ## Demo defaults for the jump windows, in 60 Hz ticks (see results/summary.json).
 const COYOTE_TICKS := 6
-const BUFFER_TICKS := 6
+const BUFFER_TICKS := 8
 
 const C_TILE := Color("#21262d")
 const C_TILE_TOP := Color("#3fb950")
